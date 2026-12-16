@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 602.54 599.14">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#linear-gradient-8);
+      }
+
+      .cls-2 {
+        fill: url(#linear-gradient-7);
+      }
+
+      .cls-3 {
+        fill: url(#linear-gradient-5);
+      }
+
+      .cls-4 {
+        fill: url(#linear-gradient-6);
+      }
+
+      .cls-5 {
+        fill: url(#linear-gradient-9);
+      }
+
+      .cls-6 {
+        fill: url(#linear-gradient-4);
+      }
+
+      .cls-7 {
+        fill: url(#linear-gradient-3);
+      }
+
+      .cls-8 {
+        fill: url(#linear-gradient-2);
+      }
+
+      .cls-9 {
+        fill: url(#linear-gradient);
+      }
+
+      .cls-10 {
+        fill: url(#linear-gradient-10);
+      }
+
+      .cls-11 {
+        fill: url(#linear-gradient-11);
+      }
+
+      .cls-12 {
+        fill: url(#linear-gradient-12);
+      }
+
+      .cls-13 {
+        fill: url(#linear-gradient-13);
+      }
+
+      .cls-14 {
+        fill: url(#linear-gradient-19);
+      }
+
+      .cls-15 {
+        fill: url(#linear-gradient-14);
+      }
+
+      .cls-16 {
+        fill: url(#linear-gradient-21);
+      }
+
+      .cls-17 {
+        fill: url(#linear-gradient-20);
+      }
+
+      .cls-18 {
+        fill: url(#linear-gradient-22);
+      }
+
+      .cls-19 {
+        fill: url(#linear-gradient-23);
+      }
+
+      .cls-20 {
+        fill: url(#linear-gradient-28);
+      }
+
+      .cls-21 {
+        fill: url(#linear-gradient-25);
+      }
+
+      .cls-22 {
+        fill: url(#linear-gradient-31);
+      }
+
+      .cls-23 {
+        fill: url(#linear-gradient-30);
+      }
+
+      .cls-24 {
+        fill: url(#linear-gradient-15);
+      }
+
+      .cls-25 {
+        fill: url(#linear-gradient-16);
+      }
+
+      .cls-26 {
+        fill: url(#linear-gradient-17);
+      }
+
+      .cls-27 {
+        fill: url(#linear-gradient-18);
+      }
+
+      .cls-28 {
+        fill: url(#linear-gradient-27);
+      }
+
+      .cls-29 {
+        fill: url(#linear-gradient-24);
+      }
+
+      .cls-30 {
+        fill: url(#linear-gradient-26);
+      }
+
+      .cls-31 {
+        fill: url(#linear-gradient-29);
+      }
+
+      .cls-32 {
+        fill: none;
+        stroke: url(#linear-gradient-32);
+        stroke-miterlimit: 10;
+        stroke-width: 20px;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(12.31 308.54) scale(1 1.06)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8b8b8"/>
+      <stop offset="1" stop-color="#3a3a3a"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-21.3 307.96) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-3" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(-54.05 300.41) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-4" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(-84.52 286.21) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-5" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(-111.37 265.99) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-6" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-133.42 240.62) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-7" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-149.72 211.23) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-8" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-159.56 179.09) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-9" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-162.49 145.61) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-10" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-158.4 112.24) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-11" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(-147.47 80.46) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-12" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(-130.16 51.65) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-13" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-107.24 27.06) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-14" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-79.71 7.78) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-15" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-48.78 -5.36) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-16" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(-15.78 -11.78) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-17" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(17.82 -11.2) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-18" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(50.57 -3.65) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-19" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(81.04 10.55) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-20" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(107.88 30.77) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-21" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(129.94 56.14) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-22" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(146.24 85.53) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-23" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(156.07 117.67) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-24" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(159.01 151.15) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-25" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(154.92 184.51) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-26" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(143.99 216.3) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-27" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(126.68 245.11) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-28" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(103.76 269.7) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-29" x1="286.39" y1="146.13" x2="324.91" y2="140.94" gradientTransform="translate(76.23 288.98) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-30" x1="286.39" y1="146.13" y2="140.94" gradientTransform="translate(45.3 302.12) scale(1 1.06)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-31" x1="240.15" y1="308.98" x2="367.66" y2="291.82" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-32" x1="16.57" y1="339.08" x2="591.24" y2="261.72" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#linear-gradient"/>
+  </defs>
+  <g>
+    <g id="_Radial_Repeat_" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-9" x="312.25" y="351.16" width="11.41" height="218.79" transform="translate(635.91 921.12) rotate(-180)"/>
+    </g>
+    <g id="_Radial_Repeat_-2" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-8" x="278.64" y="350.59" width="11.41" height="218.79" transform="translate(466.84 969.03) rotate(-168)"/>
+    </g>
+    <g id="_Radial_Repeat_-3" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-7" x="245.89" y="343.03" width="11.41" height="218.79" transform="translate(297.42 968.07) rotate(-156)"/>
+    </g>
+    <g id="_Radial_Repeat_-4" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-6" x="215.42" y="328.83" width="11.41" height="218.79" transform="translate(142.45 922.74) rotate(-144)"/>
+    </g>
+    <g id="_Radial_Repeat_-5" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-3" x="188.58" y="308.61" width="11.41" height="218.79" transform="translate(13.65 842.09) rotate(-132)"/>
+    </g>
+    <g id="_Radial_Repeat_-6" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-4" x="166.52" y="283.25" width="11.41" height="218.79" transform="translate(-81.7 738.12) rotate(-120)"/>
+    </g>
+    <g id="_Radial_Repeat_-7" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-2" x="150.22" y="253.85" width="11.41" height="218.79" transform="translate(-141.36 623.79) rotate(-108)"/>
+    </g>
+    <g id="_Radial_Repeat_-8" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-1" x="140.39" y="221.71" width="11.41" height="218.79" transform="translate(-167.93 511.01) rotate(-96)"/>
+    </g>
+    <g id="_Radial_Repeat_-9" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-5" x="137.45" y="188.23" width="11.41" height="218.79" transform="translate(-167.8 408.89) rotate(-84)"/>
+    </g>
+    <g id="_Radial_Repeat_-10" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-10" x="141.54" y="154.87" width="11.41" height="218.79" transform="translate(-149.59 322.64) rotate(-72)"/>
+    </g>
+    <g id="_Radial_Repeat_-11" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-11" x="152.48" y="123.09" width="11.41" height="218.79" transform="translate(-122.24 253.23) rotate(-60)"/>
+    </g>
+    <g id="_Radial_Repeat_-12" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-12" x="169.78" y="94.27" width="11.41" height="218.79" transform="translate(-93.29 197.8) rotate(-48)"/>
+    </g>
+    <g id="_Radial_Repeat_-13" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-13" x="192.7" y="69.69" width="11.41" height="218.79" transform="translate(-67.37 150.82) rotate(-36)"/>
+    </g>
+    <g id="_Radial_Repeat_-14" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-15" x="220.23" y="50.4" width="11.41" height="218.79" transform="translate(-45.46 105.71) rotate(-24)"/>
+    </g>
+    <g id="_Radial_Repeat_-15" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-24" x="251.17" y="37.26" width="11.41" height="218.79" transform="translate(-24.88 56.61) rotate(-12)"/>
+    </g>
+    <g id="_Radial_Repeat_-16" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-25" x="284.16" y="30.84" width="11.41" height="218.79"/>
+    </g>
+    <g id="_Radial_Repeat_-17" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-26" x="317.76" y="31.42" width="11.41" height="218.79" transform="translate(36.35 -64.18) rotate(12)"/>
+    </g>
+    <g id="_Radial_Repeat_-18" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-27" x="350.51" y="38.98" width="11.41" height="218.79" transform="translate(91.15 -132.06) rotate(24)"/>
+    </g>
+    <g id="_Radial_Repeat_-19" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-14" x="380.98" y="53.18" width="11.41" height="218.79" transform="translate(169.41 -196.24) rotate(36)"/>
+    </g>
+    <g id="_Radial_Repeat_-20" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-17" x="407.83" y="73.4" width="11.41" height="218.79" transform="translate(272.67 -246.83) rotate(48)"/>
+    </g>
+    <g id="_Radial_Repeat_-21" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-16" x="429.88" y="98.76" width="11.41" height="218.79" transform="translate(398.06 -273.15) rotate(60)"/>
+    </g>
+    <g id="_Radial_Repeat_-22" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-18" x="446.18" y="128.15" width="11.41" height="218.79" transform="translate(538.17 -265.63) rotate(72)"/>
+    </g>
+    <g id="_Radial_Repeat_-23" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-19" x="456.02" y="160.3" width="11.41" height="218.79" transform="translate(681.67 -217.69) rotate(84)"/>
+    </g>
+    <g id="_Radial_Repeat_-24" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-29" x="458.95" y="193.78" width="11.41" height="218.79" transform="translate(814.74 -127.25) rotate(96)"/>
+    </g>
+    <g id="_Radial_Repeat_-25" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-21" x="454.86" y="227.14" width="11.41" height="218.79" transform="translate(922.96 2.5) rotate(108)"/>
+    </g>
+    <g id="_Radial_Repeat_-26" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-30" x="443.93" y="258.92" width="11.41" height="218.79" transform="translate(993.42 163.08) rotate(120)"/>
+    </g>
+    <g id="_Radial_Repeat_-27" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-28" x="426.62" y="287.73" width="11.41" height="218.79" transform="translate(1016.7378 341.5808) rotate(132)"/>
+    </g>
+    <g id="_Radial_Repeat_-28" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-20" x="403.7" y="312.32" width="11.41" height="218.79" transform="translate(988.51 522.25) rotate(144)"/>
+    </g>
+    <g id="_Radial_Repeat_-29" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-31" x="376.18" y="331.61" width="11.41" height="218.79" transform="translate(910.12 688.55) rotate(156)"/>
+    </g>
+    <g id="_Radial_Repeat_-30" data-name="&amp;lt;Radial Repeat&amp;gt;">
+      <rect class="cls-23" x="345.24" y="344.74" width="11.41" height="218.79" transform="translate(788.64 825.39) rotate(168)"/>
+    </g>
+  </g>
+  <path class="cls-22" d="M303.91,249.08c28.3,0,51.32,23.02,51.32,51.32s-23.02,51.32-51.32,51.32-51.32-23.02-51.32-51.32S275.61,249.08,303.91,249.08H303.91ZM303.91,236.08c-35.53,0-64.32,28.8-64.32,64.32s28.79,64.32,64.32,64.32,64.32-28.79,64.32-64.32S339.43,236.08,303.91,236.08H303.91Z"/>
+  <circle class="cls-32" cx="303.91" cy="300.4" r="279.89"/>
+</svg>

@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Duality is an exhibition wireframe about creative tensions and change.">
+<title>Duality</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="resistance.js" defer></script>
+<script src="creation-thumbnail.js" defer></script>
+<script src="bgm.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#progress">Skip to content</a>
+<header>
+  <a class="brand" href="#progress">Duality</a>
+  <nav aria-label="Main navigation">
+    <a href="#progress" aria-current="location">Introduction</a>
+    <a href="#contradiction">Contradiction</a>
+    <a href="#explore">Explore</a>
+    <a href="#transformation">Closing Reflection</a>
+  </nav>
+</header>
+<main>
+  <section id="progress" class="hero" aria-labelledby="title">
+    <div id="contradiction" class="contradiction-anchor" aria-hidden="true"></div>
+    <div class="title-card">
+      <div class="intro-title">
+        <h1 id="title">Duality</h1>
+      </div>
+      <figure class="intro-quote">
+        <blockquote cite="https://en.mouseia.org/texts/daodejing/chapter-11">Thirty spokes converge on one hub; the cart’s use lies in the emptiness at its center.</blockquote>
+        <figcaption><cite>Tao Te Ching</cite>, chapter 11 · Mouseia translation</figcaption>
+      </figure>
+      <canvas class="opening-animation" role="img" aria-label="A hand forms a wheel around a hollow hub. The wheel rolls off the hand and lands before it becomes a panopticon. A surveillance beam sweeps around its center."></canvas>
+      <div class="contradiction-card">
+        <a class="create-cta" href="#explore" aria-label="Create Now"><span class="cta-dot" aria-hidden="true">CREATE</span> <span aria-hidden="true">NOW</span></a>
+        <h2>Work with change, not against it.</h2>
+        <div class="abstract-copy">
+          <p>DUALITY explores the tension between the pressure to keep striving and the uncertainty of finding work. Drawing on <em>Tang Ping</em> and the Daoist principle of <em>Wu Wei</em>, it asks what becomes possible when we stop forcing progress. Across three generative artworks, balance emerges as opposing forces respond to and reshape one another.</p>
+        </div>
+      </div>
+      <p class="scroll-cue" aria-hidden="true">Scroll to reveal</p>
+    </div>
+  </section>
+  <section id="explore" class="frame explore">
+    <h2>Explore the works</h2>
+    <p class="object-note">Select an artwork to open it. Hover over Creation ↔ Displacement to see it move.</p>
+    <div class="work-slider">
+      <div class="work-controls" hidden>
+        <button type="button" id="previous" aria-label="Previous work">‹</button>
+        <button type="button" id="next" aria-label="Next work">›</button>
+      </div>
+      <div class="work-viewport" tabindex="0" aria-label="Artwork slider. Scroll horizontally or use the arrow keys.">
+      <div class="work-track">
+          <article class="work" id="media-a" aria-labelledby="theme-a">
+            <a class="work-object" href="work-a.html" aria-label="Open Technique and Creativity">
+              <span class="work-shape shape-a" aria-hidden="true"></span>
+            </a>
+            <h3 id="theme-a">Technique ↔ Creativity</h3>
+            <p>How technical constraints and creative decisions shape each other.</p>
+            <a href="work-a.html">Open work</a>
+          </article>
+          <article class="work" id="media-b" aria-labelledby="theme-b">
+            <a class="work-object resistance-preview" href="work-b.html" aria-label="Open Resistance and Adaptation">
+              <canvas data-resistance width="640" height="360" aria-hidden="true"></canvas>
+            </a>
+            <h3 id="theme-b">Resistance ↔ Adaptation</h3>
+            <p>The tension between resisting change and adapting to it.</p>
+            <a href="work-b.html">Open work</a>
+          </article>
+          <article class="work" id="media-c" aria-labelledby="theme-c">
+            <a class="work-object creation-preview" href="work-c.html" aria-label="Open Creation and Displacement">
+              <span class="creation-thumb" aria-hidden="true"></span>
+            </a>
+            <h3 id="theme-c">Creation ↔ Displacement</h3>
+            <p>What creation makes possible and what it displaces.</p>
+            <a href="work-c.html">Open work</a>
+          </article>
+      </div>
+    </div>
+    </div>
+    <span class="work-count" id="work-count" aria-live="polite"></span>
+  </section>
+  <section id="transformation" class="closing-reflection" aria-labelledby="closing-title">
+    <div class="closing-art" aria-hidden="true"></div>
+    <div class="closing-meta">
+      <h2 id="closing-title"><b>04</b> Closing Reflection</h2>
+      <span>Duality</span>
+      <a href="#way">About the project +</a>
+    </div>
+      <figure class="closing-quote">
+        <blockquote cite="https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director">“The future of work will not be determined by technology alone.”</blockquote>
+        <figcaption>Gilbert F. Houngbo <span>— Director-General, ILO</span></figcaption>
+      </figure>
+    <div class="closing-action">
+      <p>Work <em>with</em> change, not against it.</p>
+      <a class="closing-cta" href="#explore" aria-label="Create Now">
+        <span aria-hidden="true">CREATE</span><em aria-hidden="true">now</em>
+      </a>
+    </div>
+  </section>
+  <section id="way" class="frame way project-info" aria-labelledby="project-title">
+    <h2 id="project-title">About the project</h2>
+    <div class="project-context">
+      <div>
+        <h3>Unemployment and opportunity</h3>
+        <p>For young people looking for work, unemployment can expose how unevenly opportunity is distributed. Houngbo’s human-centred approach connects technological progress with decent wages, worker protections, skills development and social dialogue.</p>
+      </div>
+      <div>
+        <h3>Tang Ping and the pressure to keep striving</h3>
+        <p>Unemployment can reflect a lack of opportunity. Tang Ping, or “lying flat,” describes a response to social and economic pressure. Together, they raise a question about agency: when do we keep pushing, and when does stepping back make room for another way forward?</p>
+      </div>
+      <div>
+        <h3>Wu Wei and creative balance</h3>
+        <p>The Daoist principle of <em>Wu Wei</em> gives Duality a way to explore that question through action without forcing. Three generative artworks bring technique and creativity, resistance and adaptation, and creation and displacement into tension. Balance emerges as these forces respond to and reshape one another.</p>
+      </div>
+    </div>
+    <details class="project-references">
+      <summary>References</summary>
+      <ul>
+        <li><a href="https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director">Gilbert F. Houngbo’s opening address at the 114th International Labour Conference</a></li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script>
+const works = Array.from(document.querySelectorAll('.work'));
+const controls = document.querySelector('.work-controls');
+const viewport = document.querySelector('.work-viewport');
+const count = document.querySelector('#work-count');
+const navigation = Array.from(document.querySelectorAll('header nav a'));
+const sections = navigation.map(link => document.querySelector(link.hash));
+const header = document.querySelector('header');
+const hero = document.querySelector('.hero');
+const titleCard = document.querySelector('.title-card');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const contradictionCard = document.querySelector('.contradiction-card');
+function clampProgress(value) {
+  return Math.max(0, Math.min(1, value));
+}
+
+function createOpeningAnimation(canvas) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+  const turn = Math.PI * 2;
+  const opening = 0.18;
+  const handShading = 'grayscale(1) brightness(0.76) contrast(1.08)';
+  const grain = createGrain();
+
+  let width, height, ratio;
+  let progress = opening;
+  let expansion = 0;
+  let frame = 0;
+  let noiseTime = 0;
+  let reading = false;
+  let stageVisible = false;
+  let previousFrame;
+  let noiseAmplitude = 3;
+  let noiseState = { target: 3, from: 3, start: 0 };
+
+  const hand = loadArtwork('assets/hand.svg');
+  const pinky = loadArtwork('assets/hand-pinky.png');
+  // Register both illustrations on the rim center specified in their SVG viewBoxes.
+  const wheel = { image: loadArtwork('assets/wheel.svg'), x: 303.91, y: 300.4 };
+  const panopticon = { image: loadArtwork('assets/panopticon.svg'), x: 304.44, y: 297.79 };
+  const linework = { image: loadArtwork('assets/panopticon-linework.svg'), x: 301.27, y: 307.72 };
+
+  document.addEventListener('visibilitychange', () => {
+    previousFrame = undefined;
+    if (!document.hidden && width && !frame) frame = requestAnimationFrame(draw);
+  });
+
+  function createGrain() {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 256;
+    const tileContext = tile.getContext('2d');
+    const pixels = tileContext.createImageData(tile.width, tile.height);
+    let seed = 2026;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const shade = seed >>> 31 ? 255 : 0;
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
+      pixels.data[i + 3] = 255;
+    }
+    tileContext.putImageData(pixels, 0, 0);
+    return ctx.createPattern(tile, 'repeat');
+  }
+
+  function finishArtwork(centerX, centerY, scale) {
+    ctx.save();
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    const lighting = ctx.createLinearGradient(
+      centerX - 120 * scale, centerY - 100 * scale,
+      centerX + 120 * scale, centerY + 120 * scale
+    );
+    lighting.addColorStop(0, 'rgba(214, 214, 214, 0.18)');
+    lighting.addColorStop(0.45, 'rgba(112, 112, 112, 0)');
+    lighting.addColorStop(1, 'rgba(32, 32, 32, 0.3)');
+    ctx.fillStyle = lighting;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = grain;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  function loadArtwork(src) {
+    const image = new Image();
+    image.addEventListener('load', () => {
+      if (width && !frame) frame = requestAnimationFrame(draw);
+    }, { once: true });
+    image.src = src;
+    return image;
+  }
+
+  function ease(start, end, value) {
+    const progress = clampProgress((value - start) / (end - start));
+    if (progress === 0 || progress === 1) return progress;
+    const axis = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 24; i++) {
+      const t = (low + high) / 2;
+      if (axis(t, 0.4, 0.2) < progress) low = t;
+      else high = t;
+    }
+    return axis((low + high) / 2, 0, 1);
+  }
+
+  function drawArtwork({ image, x, y }, radius, opacity) {
+    if (!image.naturalWidth || opacity <= 0) return;
+    const size = radius / 289.89;
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(image, -x * size, -y * size, 602.54 * size, 599.14 * size);
+  }
+
+  function geometryNoise(position, time, channel) {
+    function lattice(x, y) {
+      const hash = Math.imul(x + 2026, 374761393) ^ Math.imul(y + channel, 668265263);
+      return ((Math.imul(hash ^ (hash >>> 13), 1274126177) >>> 0) / 4294967295) * 2 - 1;
+    }
+
+    const mix = (from, to, amount) => from + (to - from) * amount;
+    const smooth = (value) => value * value * (3 - 2 * value);
+    let total = 0;
+    for (let octave = 0; octave < 3; octave++) {
+      const frequency = 2 ** octave;
+      const x = position * frequency;
+      const y = time * frequency;
+      const left = Math.floor(x);
+      const top = Math.floor(y);
+      const horizontal = smooth(x - left);
+      const vertical = smooth(y - top);
+      total += mix(
+        mix(lattice(left, top), lattice(left + 1, top), horizontal),
+        mix(lattice(left, top + 1), lattice(left + 1, top + 1), horizontal),
+        vertical
+      ) / frequency;
+    }
+    return total / 1.75;
+  }
+
+  function applyGeometryNoise(cssRadius, offset = 0) {
+    if (reducedMotion.matches) return;
+    const spatialSample = cssRadius / 160 + offset;
+    const phase = noiseTime * 0.12;
+    const horizontal = geometryNoise(spatialSample, phase, 37);
+    const vertical = geometryNoise(spatialSample, phase, 61);
+    const amplitude = noiseAmplitude / Math.max(1, Math.hypot(horizontal, vertical));
+    ctx.scale(1 + horizontal * amplitude / cssRadius, 1 + vertical * amplitude / cssRadius);
+  }
+
+  function drawLinework(p, spin, artworkRadius, scale) {
+    const entry = ease(0.63, 0.72, p);
+    if (!linework.image.naturalWidth || entry <= 0 || p >= 0.90) return;
+
+    const innerRatio = 0.79;
+    const exit = ease(0.73, 0.90, p);
+    // Account for the SVG stroke width and up to 6 CSS px of deformation.
+    const innerEdgeRatio = 0.86;
+    const clearance = 24 / scale;
+    const restingRadius = (artworkRadius + clearance) / (innerRatio * innerEdgeRatio);
+    const offscreenRadius = (Math.hypot(width, height) / 2 + 8) / (scale * innerRatio * innerEdgeRatio);
+    const radius = restingRadius + Math.max(0, offscreenRadius - restingRadius) * exit;
+    const cssRadius = radius * scale;
+    ctx.save();
+    applyGeometryNoise(cssRadius, 100);
+    ctx.rotate(-0.65 * spin + 0.6 * exit);
+    drawArtwork(linework, radius, entry * 0.86);
+    ctx.rotate(0.42);
+    drawArtwork(linework, radius * innerRatio, entry * 0.86);
+    ctx.restore();
+  }
+
+  function drawSurveillance(p, radius) {
+    const sweep = ease(0.79, 1, p);
+    const opacity = ease(0.79, 0.86, p);
+    if (!panopticon.image.naturalWidth || opacity <= 0) return;
+
+    const angle = -Math.PI * 0.75 + turn * sweep;
+    const innerRadius = radius * 76.18 / 289.89;
+    const beam = ctx.createRadialGradient(0, 0, innerRadius, 0, 0, radius);
+    beam.addColorStop(0, 'rgba(184, 184, 184, 0.04)');
+    beam.addColorStop(1, 'rgba(184, 184, 184, 0.28)');
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, angle - 0.23, angle);
+    ctx.arc(0, 0, innerRadius, angle, angle - 0.23, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(184, 184, 184, 0.45)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+    ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHand(x, y, width, height, opacity, foreground = false) {
+    if (foreground && !pinky.naturalWidth) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = opacity;
+    ctx.filter = handShading;
+    if (foreground) {
+      // The foreground uses the original raster layer and its own alpha edge.
+      const assetScale = width / 850.64;
+      ctx.drawImage(pinky, 233.17 * assetScale, 64.84 * assetScale,
+        2011 * 0.24 * assetScale, 1296 * 0.24 * assetScale);
+    } else {
+      ctx.drawImage(hand, 0, 0, width, height);
+    }
+    ctx.restore();
+  }
+
+  function draw(now) {
+    frame = 0;
+    const p = progress;
+    const animateNoise = stageVisible && p > 0.19 && !reducedMotion.matches && !document.hidden;
+    if (animateNoise && previousFrame !== undefined) noiseTime += (now - previousFrame) / 1000;
+    previousFrame = animateNoise ? now : undefined;
+
+    const targetAmplitude = reading ? 1 : p >= 0.37 && p < 0.83 ? 6 : 3;
+    if (targetAmplitude !== noiseState.target) {
+      noiseState = { target: targetAmplitude, from: noiseAmplitude, start: noiseTime };
+    }
+    const weight = ease(0, 0.24, noiseTime - noiseState.start);
+    noiseAmplitude = noiseState.from + (noiseState.target - noiseState.from) * weight;
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const compactScale = Math.min(height / 305, width / 320);
+    const expandedScale = Math.hypot(width, height) / 220;
+    const scale = compactScale + (expandedScale - compactScale) * ease(0, 1, expansion);
+    // Keep a complete wheel still in the palm before the release begins.
+    const roll = ease(0.37, 0.55, p);
+    const reframe = ease(0.56, 0.63, p);
+    const handOffset = (73 - 49 * roll) * (1 - reframe);
+    const centerX = width / 2 + scale * handOffset;
+    const centerY = height / 2;
+    ctx.translate(centerX, centerY);
+    ctx.scale(scale, scale);
+    const forming = ease(0.19, 0.29, p);
+    const handAlpha = 1 - ease(0.43, 0.54, p);
+    const handWidth = 288;
+    const handHeight = handWidth * (hand.naturalWidth ? hand.naturalHeight / hand.naturalWidth : 0);
+    const handX = -handWidth - 13 + 25 * forming - 27 * (1 - handAlpha);
+    const handY = -0.625 * handHeight + 12 * (1 - handAlpha);
+    if (handHeight && handAlpha > 0) drawHand(handX, handY, handWidth, handHeight, handAlpha);
+
+    const heldRadius = 49;
+    const groundY = 104;
+    const heldX = -39;
+    const heldY = -42;
+    const rollDistance = 64 - heldX;
+    const descent = groundY - heldRadius - heldY;
+    const travelX = rollDistance * roll;
+    const travelY = descent * (0.30 * roll + 0.70 * roll ** 3);
+    const wheelX = (heldX + travelX) * (1 - reframe);
+    const wheelY = (heldY + travelY) * (1 - reframe);
+    const rollingAngle = Math.hypot(travelX, travelY) / heldRadius;
+    const releaseAngle = Math.hypot(rollDistance, descent) / heldRadius;
+    const spin = rollingAngle + (turn - releaseAngle) * ease(0.56, 0.83, p);
+    const assembly = ease(0.63, 0.83, p);
+
+    const groundOpacity = ease(0.44, 0.53, p) * (1 - reframe);
+    if (groundOpacity > 0) {
+      ctx.save();
+      ctx.globalAlpha = groundOpacity;
+      ctx.strokeStyle = '#707070';
+      ctx.lineWidth = 1 / scale;
+      ctx.beginPath();
+      ctx.moveTo(6, groundY);
+      ctx.lineTo(122, groundY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(wheelX, wheelY);
+    const radius = heldRadius + (57 - heldRadius) * reframe + 62 * assembly;
+    const morph = panopticon.image.naturalWidth ? assembly : 0;
+    const blend = ease(0.72, 1, morph);
+    ctx.save();
+    if (reframe === 1) applyGeometryNoise(radius * scale);
+    ctx.save();
+    ctx.rotate(spin);
+    if (forming > 0 && forming < 1) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * forming, 0, turn);
+      ctx.clip();
+    }
+    if (forming > 0) {
+      if (morph === 0) {
+        drawArtwork(wheel, radius, 1);
+      } else if (blend < 1) {
+        // Clip inside the SVG's rim so only the hub and shortening spokes remain.
+        const spokeEnd = radius * 269.89 / 289.89;
+        const hubRadius = radius * 64.32 / 289.89;
+        const wheelSpokeLength = 57 * (269.89 - 64.32) / 289.89;
+        const panopticonSpokeLength = 119 * (269.89 - 196.58) / 289.89;
+        const spokeLength = wheelSpokeLength + (panopticonSpokeLength - wheelSpokeLength) * morph;
+        const spokeStart = Math.max(hubRadius, spokeEnd - spokeLength);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, spokeEnd, 0, turn);
+        if (spokeStart > hubRadius) {
+          ctx.moveTo(spokeStart, 0);
+          ctx.arc(0, 0, spokeStart, 0, turn);
+          ctx.moveTo(hubRadius, 0);
+          ctx.arc(0, 0, hubRadius, 0, turn);
+        }
+        ctx.clip('evenodd');
+        drawArtwork(wheel, radius, 1 - blend);
+        ctx.restore();
+
+        const rimOpacity = 1 - ease(0, 0.25, morph);
+        if (rimOpacity > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, turn);
+          ctx.moveTo(spokeEnd, 0);
+          ctx.arc(0, 0, spokeEnd, 0, turn);
+          ctx.clip('evenodd');
+          drawArtwork(wheel, radius, rimOpacity);
+          ctx.restore();
+        }
+      }
+      const reveal = ease(0.60, 1, morph);
+      if (reveal > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * (0.26 + 0.74 * reveal), 0, turn);
+        ctx.clip();
+        drawArtwork(panopticon, radius, wheel.image.naturalWidth ? blend : reveal);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    drawSurveillance(p, radius);
+    ctx.restore();
+    drawLinework(p, spin, radius, scale);
+    ctx.restore();
+    if (handHeight && handAlpha > 0) drawHand(handX, handY, handWidth, handHeight, handAlpha, true);
+    finishArtwork(centerX + wheelX * scale, centerY + wheelY * scale, scale);
+    if (animateNoise) frame = requestAnimationFrame(draw);
+  }
+
+  return function updateOpening(scrollProgress, zoom = 0, isReading = false, isVisible = false) {
+    const nextWidth = canvas.clientWidth;
+    const nextHeight = canvas.clientHeight;
+    if (!nextWidth || !nextHeight) return;
+    const nextRatio = Math.min(2, devicePixelRatio || 1);
+    if (width !== nextWidth || height !== nextHeight || ratio !== nextRatio) {
+      width = nextWidth;
+      height = nextHeight;
+      ratio = nextRatio;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    }
+    expansion = zoom;
+    reading = isReading;
+    stageVisible = isVisible;
+    progress = opening + (1 - opening) * scrollProgress;
+    if (!frame) frame = requestAnimationFrame(draw);
+  };
+}
+
+const updateOpening = createOpeningAnimation(document.querySelector('.opening-animation'));
+
+function updateIntro() {
+  if (reducedMotion.matches) {
+    contradictionCard.inert = false;
+    updateOpening(1);
+    return;
+  }
+  const distance = hero.offsetHeight - titleCard.offsetHeight;
+  const inset = parseFloat(getComputedStyle(titleCard).top) || 0;
+  const bounds = hero.getBoundingClientRect();
+  const scrolled = Math.max(0, inset - bounds.top);
+  const quoteDistance = (titleCard.offsetHeight + inset) * 0.65;
+  const introProgress = scrolled / Math.max(1, quoteDistance);
+  const titleOpacity = 1 - clampProgress((introProgress - 0.06) / 0.19);
+  const quoteOpacity = clampProgress((introProgress - 0.25) / 0.13)
+    * (1 - clampProgress((introProgress - 0.82) / 0.18));
+  titleCard.style.setProperty('--title-opacity', titleOpacity);
+  titleCard.style.setProperty('--intro-quote-opacity', quoteOpacity);
+
+  const progress = clampProgress((scrolled - quoteDistance) / Math.max(1, distance - quoteDistance));
+  const openingFade = clampProgress(progress / 0.09) * (1 - clampProgress((progress - 0.54) / 0.10));
+  const expansion = clampProgress((progress - 0.52) / 0.15);
+  const openingProgress = clampProgress((progress - 0.04) / 0.48);
+  updateOpening(openingProgress, expansion, progress >= 0.68, openingFade > 0 && bounds.bottom > inset && bounds.top < innerHeight);
+  const question = clampProgress((progress - 0.68) / 0.07);
+  titleCard.style.setProperty('--question', question);
+  contradictionCard.inert = question === 0;
+
+  titleCard.style.setProperty('--opening-fade', openingFade);
+
+}
+let activeWork = 0;
+
+function updateActiveWork(index) {
+  if (count.textContent && activeWork === index) return;
+  activeWork = index;
+  works.forEach((work, position) => {
+    work.inert = position !== index;
+  });
+  count.textContent = `${index + 1} / ${works.length}`;
+}
+
+function showWork(index, animate = true) {
+  const target = (index + works.length) % works.length;
+  viewport.scrollTo({
+    left: target * viewport.clientWidth,
+    behavior: animate && !reducedMotion.matches ? 'smooth' : 'instant'
+  });
+  if (!animate) updateActiveWork(target);
+}
+
+function selectFromHash() {
+  const index = works.findIndex(work => `#${work.id}` === location.hash);
+  if (index < 0) return;
+  showWork(index, false);
+  requestAnimationFrame(() => document.querySelector('#explore').scrollIntoView());
+}
+
+viewport.addEventListener('scroll', () => {
+  const index = Math.round(viewport.scrollLeft / viewport.clientWidth);
+  updateActiveWork(Math.max(0, Math.min(works.length - 1, index)));
+}, { passive: true });
+viewport.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  showWork(activeWork + (event.key === 'ArrowRight' ? 1 : -1));
+});
+
+function updateNavigation() {
+  const line = Math.max(0, header.getBoundingClientRect().bottom) + 32;
+  let current = 0;
+  sections.forEach((section, index) => {
+    if (section.getBoundingClientRect().top <= line) current = index;
+  });
+  if (Math.abs(scrollY + innerHeight - document.documentElement.scrollHeight) < 2) current = sections.length - 1;
+  navigation.forEach((link, index) => {
+    if (index === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+document.querySelectorAll('.work-object:has(.work-shape)').forEach(object => {
+  const shape = object.querySelector('.work-shape');
+  let startX;
+  let startY;
+  let angleX = 0;
+  let angleY = 0;
+  let pointer;
+  let dragged = false;
+
+  object.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointer = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    dragged = false;
+  });
+  object.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer) return;
+    const x = event.clientX - startX;
+    const y = event.clientY - startY;
+    if (!dragged && Math.hypot(x, y) < 7) return;
+    dragged = true;
+    object.setPointerCapture(pointer);
+    shape.style.setProperty('--angle-x', `${angleX - y * 0.65}deg`);
+    shape.style.setProperty('--angle-y', `${angleY + x * 0.65}deg`);
+  });
+  object.addEventListener('pointerup', event => {
+    if (event.pointerId !== pointer) return;
+    if (dragged) {
+      angleX -= (event.clientY - startY) * 0.65;
+      angleY += (event.clientX - startX) * 0.65;
+    }
+    pointer = undefined;
+  });
+  object.addEventListener('pointercancel', () => { pointer = undefined; });
+  object.addEventListener('pointerleave', () => {
+    if (!dragged) pointer = undefined;
+  });
+  object.addEventListener('click', event => {
+    if (event.detail && dragged) event.preventDefault();
+  });
+});
+
+updateActiveWork(0);
+selectFromHash();
+controls.hidden = false;
+document.querySelector('#previous').addEventListener('click', () => showWork(activeWork - 1));
+document.querySelector('#next').addEventListener('click', () => showWork(activeWork + 1));
+window.addEventListener('hashchange', selectFromHash);
+function updateLayout() {
+  updateIntro();
+  updateNavigation();
+}
+
+window.addEventListener('scroll', updateLayout, { passive: true });
+window.addEventListener('resize', updateLayout);
+reducedMotion.addEventListener('change', updateLayout);
+updateLayout();
+</script>
+</body>
+</html>
