@@ -21,7 +21,7 @@
 //     breathing 12s (+-1.5%) / ambient rotation 15 deg/s / drift 8..12 px/s
 //     noise 160px/unit @ 0.12 units/s (seed 2026, detail 3, 0.5)
 //     background #080808 / palette #202020-#3A3A3A-#707070-#B8B8B8-#D6D6D6
-//     grain static 256x256 CSS px (512px HiDPI) opacity 0.03 (1 layer) /
+//     shared static grain 256x256 CSS px via the site's artwork styles /
 //     stroke 1px (whisper-thin ripples 0.4-0.62px) / shadow none / shake 0px /
 //     total secondary displacement budget <= 32 CSS px
 //   DR. RENICK BELL (12-week-p5js) TECHNIQUES:
@@ -196,34 +196,6 @@ function organicOffset(xCssPx, yCssPx, activeSec, amplitudePx, sceneOffset = 200
   let ny = 2 * noise(sx + 37, sy + 61, nt) - 1;
   let unit = clampVector(nx, ny, 1);
   return { x: unit.x * amplitudePx, y: unit.y * amplitudePx };
-}
-
-function initStaticGrainLayer() {
-  let el = document.getElementById("du-grain");
-  if (!el) return;
-  // Framework Section 9.2: 256x256 CSS px tile rendered at 2x (512x512) for ultra-fine micro-grain
-  let tilePx = 512;
-  let tile = document.createElement("canvas");
-  tile.width = tilePx;
-  tile.height = tilePx;
-  let ctx = tile.getContext("2d");
-  let img = ctx.createImageData(tilePx, tilePx);
-  let data = img.data;
-  let seed = DU.NOISE_SEED;
-  for (let i = 0; i < data.length; i += 4) {
-    // Triangular distribution (sum of 2 uniform samples) produces silky fine print grain
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    let a = (seed >>> 24) & 255;
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    let b = (seed >>> 24) & 255;
-    let v = (a + b) >> 1;
-    data[i] = v;
-    data[i + 1] = v;
-    data[i + 2] = v;
-    data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  el.style.backgroundImage = "url(" + tile.toDataURL("image/png") + ")";
 }
 
 // ----------------------------------------------------------------------------
@@ -407,7 +379,7 @@ function nextScaleProfile(forcedTier = null) {
 }
 
 // Exact Optical DNA of all 14 native Figma Orbs (sampled directly from user's Figma Kit!)
-// Rendered analytically on the GPU at INFINITE VECTOR RESOLUTION with sub-LSB dithering (0 banding, 0 pixelation!)
+// Rendered analytically on the GPU at INFINITE VECTOR RESOLUTION
 // type: 0 = Angular conic sweep | 1 = Linear gradient | 2 = Concentric radial | 3 = 3D Top-Left Pearl | 4 = Solid anchor
 const FIGMA_ORB_SPECS = [
   { id: 0,  type: 0, lumA: 0.89, lumB: 0.20, focal: [0, 0] },       // orb_01: Crisp Angular (high contrast)
@@ -1037,16 +1009,13 @@ void main() {
   vec2 dir = distPx > 0.001 ? vLocal / distPx : vec2(0.0);
   float rimCatch = clamp(dot(dir, normalize(vec2(0.707, 0.707))), 0.0, 1.0);
   float depthShade = mix(0.031, 0.045 + 0.068 * rimCatch, smoothstep(0.45, 1.0, normR));
-  // Sub-LSB Interleaved Gradient Noise dithering eliminates 8-bit dark banding completely
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  depthShade = clamp(depthShade + (ign - 0.5) / 255.0, 0.0, 1.0);
   float outAlpha = mask * uAlpha;
   gl_FragColor = vec4(vec3(depthShade) * outAlpha, outAlpha);
 }
 `;
 
 // Infinite-Resolution Analytic GPU Vector Shader for ALL 14 Figma Orb types!
-// Sub-pixel AA on circle rims, clip masks, AND angular seams + sub-LSB dithering (zero banding at ANY zoom!)
+// Sub-pixel AA on circle rims, clip masks, AND angular seams
 const ORB_FRAG = `
 precision highp float;
 uniform float uRadius;
@@ -1104,14 +1073,6 @@ void main() {
     // Type 4: Solid Translucent Pinning Anchor / Base Floor
     lum = uLumA;
   }
-
-  // Sample monochrome grain per framebuffer pixel so the texture stays fine on HiDPI.
-  vec3 grainCell = fract(vec3(floor(gl_FragCoord.xy), 19.0) * 0.1031);
-  grainCell += dot(grainCell, grainCell.yzx + 33.33);
-  float grain = fract((grainCell.x + grainCell.y) * grainCell.z) - 0.5;
-  // Keep the low end clean while giving the silver midtones more texture.
-  float grainStrength = 0.36 * smoothstep(0.02, 0.18, lum);
-  lum = clamp(lum + grain * grainStrength, 0.0, 1.0);
 
   float outAlpha = mask * uAlpha;
   gl_FragColor = vec4(vec3(lum) * outAlpha, outAlpha);
@@ -1584,14 +1545,6 @@ function computeTargetDpr() {
   return clampRange(rawDpr, 1, safeCap);
 }
 
-function syncGrainZoom() {
-  let el = document.getElementById("du-grain");
-  if (!el) return;
-  // Keep 512px HiDPI grain tile crisp (~1-2 physical px) even when zoomed to 400%-500%!
-  let cssTile = clampRange(512 / Math.max(1, currentDpr), 48, 256);
-  el.style.backgroundSize = cssTile.toFixed(1) + "px " + cssTile.toFixed(1) + "px";
-}
-
 function syncPixelDensity() {
   let targetDpr = computeTargetDpr();
   if (Math.abs(targetDpr - currentDpr) > 0.02) {
@@ -1600,7 +1553,6 @@ function syncPixelDensity() {
     resizeCanvas(windowWidth, windowHeight);
     ortho(-width / 2, width / 2, -height / 2, height / 2, -1000, 1000);
     updateDesignScale();
-    syncGrainZoom();
   }
 }
 
@@ -1619,8 +1571,6 @@ function setup() {
   // Framework Section 9.1 & 9.2
   noiseSeed(DU.NOISE_SEED);
   noiseDetail(3, 0.5);
-  initStaticGrainLayer();
-  syncGrainZoom();
 
   voidShader = createShader(VOID_VERT, VOID_FRAG);
   orbShader = createShader(VOID_VERT, ORB_FRAG);
@@ -2004,6 +1954,5 @@ function windowResized() {
     ortho(-width / 2, width / 2, -height / 2, height / 2, -1000, 1000);
   }
   updateDesignScale();
-  syncGrainZoom();
   if (inputCtrl) inputCtrl.refreshBounds(containerEl);
 }

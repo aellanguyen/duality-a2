@@ -78,13 +78,11 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       0, position * core, 32 + random() * 17 + (position === 0 ? 10 : 0), index % 2 ? 2 : 4,
     ]);
 
-    pieces = [[0, 0, core, 3], ...folds, ...rim, ...axis].map(([x, y, radius, shading], index) => ({
+    pieces = [[0, 0, core, 3], ...folds, ...rim, ...axis].map(([x, y, radius, shading]) => ({
       x: x * stretch,
       y: y * flip,
       radius,
       shading,
-      grainSeed: random() * 1700,
-      grainSize: 1.05 + random() * 0.85,
       angle: phase + Math.atan2(y, x) * 0.72,
     }));
   }
@@ -103,8 +101,8 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
     [0, -2, 334, 1], [224, -145, 149, 4], [247, 144, 162, 4],
     [391, -28, 102, 0], [359, -202, 46, 2], [494, -55, 52, 2],
     [398, 215, 38, 2], [0, -319, 36, 4], [0, 316, 38, 4], [0, 0, 44, 2],
-  ].map(([x, y, radius, shading], index) => ({
-    x, y, radius, shading, grainSeed: index * 137, grainSize: 1.35,
+  ].map(([x, y, radius, shading]) => ({
+    x, y, radius, shading,
     angle: Math.atan2(y, x) * 0.72,
   }));
 
@@ -131,8 +129,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
         const edge = Math.exp((distance - 1) * 29);
         const rimShadow = Math.exp((distance - 1) * 15) * (13 + 35 * ease((y + 0.35) / 1.15));
         const rimLight = edge * (12 + 25 * light) * (1 - ease((y + 0.6) / 1.2));
-        const grain = ((Math.imul(row + 2026, 374761393) ^ Math.imul(column, 668265263)) >>> 24) / 255;
-        const tone = 14 + light * 176 + rimLight - rimShadow + (grain - 0.5) * 18;
+        const tone = 14 + light * 176 + rimLight - rimShadow;
         const pixel = (row * resolution + column) * 4;
         image.data[pixel] = tone;
         image.data[pixel + 1] = tone;
@@ -163,64 +160,44 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       uniform vec2 center;
       uniform vec2 view;
       uniform float radius;
-      varying vec2 position;
       varying vec2 local;
       void main() {
         local = corner;
-        position = center + corner * radius;
-        gl_Position = vec4(position / view * vec2(2.0, -2.0), 0.0, 1.0);
+        gl_Position = vec4((center + corner * radius) / view * vec2(2.0, -2.0), 0.0, 1.0);
       }
     `;
     const fragmentSource = `
       precision highp float;
-      uniform vec4 material;
+      uniform vec2 material;
       uniform vec2 rotation;
       uniform float radius;
       uniform float pixelScale;
-      uniform float grainMotion;
-      varying vec2 position;
       varying vec2 local;
-
-      float hash(vec2 cell) {
-        vec3 p = fract(vec3(cell.xyx) * 0.1031);
-        p += dot(p, p.yzx + 33.33);
-        return fract((p.x + p.y) * p.z);
-      }
 
       void main() {
         float d = length(local);
         if (d > 1.0) discard;
         vec2 p = vec2(local.x * material.x, local.y);
         p = vec2(dot(p, rotation), dot(p, vec2(-rotation.y, rotation.x)));
-        vec2 plate = vec2(abs(position.x), position.y) * pixelScale + material.y * vec2(2.0, 3.0);
-        float grit = hash(floor(plate / material.z)) - 0.5;
-        float fine = hash(floor(plate)) - 0.5;
-        float grain = grit * 0.38 + fine * 0.62;
-        float adjacent = hash(floor(plate) + vec2(1.0, 1.0)) - 0.5;
-        grain = mix(grain, adjacent, grainMotion);
-
-        // Microtexture changes the lighting inputs before the surface tone is computed.
-        vec2 normal = p + grain * vec2(0.28, -0.18);
-        float mode = material.w;
+        float mode = material.y;
         float light;
         if (mode < 0.5) {
           float sweep = (atan(p.y, p.x) + 3.141593) / 6.283185;
-          light = pow(clamp(1.0 - sweep + grain * 0.24, 0.0, 1.0), 1.35);
+          light = pow(clamp(1.0 - sweep, 0.0, 1.0), 1.35);
         } else if (mode < 1.5) {
-          light = 1.0 - smoothstep(-1.1, 1.1, normal.x + normal.y * 0.5);
+          light = 1.0 - smoothstep(-1.1, 1.1, p.x + p.y * 0.5);
         } else if (mode < 2.5) {
-          float focus = 1.0 - clamp(length(normal + vec2(0.35, 0.4)) * 0.83, 0.0, 1.0);
+          float focus = 1.0 - clamp(length(p + vec2(0.35, 0.4)) * 0.83, 0.0, 1.0);
           light = 0.22 + 0.73 * pow(focus, 1.6);
         } else if (mode < 3.5) {
-          light = 0.42 + 0.34 * smoothstep(0.0, 1.0, length(normal));
+          light = 0.42 + 0.34 * smoothstep(0.0, 1.0, length(p));
         } else {
           light = 0.72;
         }
-        float roughness = 0.86 + grain * 0.66;
         float edge = exp((d - 1.0) * 29.0);
         float shadow = exp((d - 1.0) * 15.0) * (0.05 + 0.14 * smoothstep(-0.35, 0.8, p.y));
         float highlight = edge * (0.05 + 0.10 * light) * (1.0 - smoothstep(-0.6, 0.6, p.y));
-        float tone = clamp(0.055 + light * roughness * 0.80 + grain * (1.0 - light) * 0.09 + highlight - shadow, 0.0, 1.0);
+        float tone = clamp(0.055 + light * 0.688 + highlight - shadow, 0.0, 1.0);
         gl_FragColor = vec4(vec3(tone), 1.0 - smoothstep(1.0 - 1.0 / (pixelScale * radius), 1.0, d));
       }
     `;
@@ -247,7 +224,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
-    const uniforms = Object.fromEntries(['center', 'view', 'radius', 'material', 'rotation', 'pixelScale', 'grainMotion']
+    const uniforms = Object.fromEntries(['center', 'view', 'radius', 'material', 'rotation', 'pixelScale']
       .map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform2f(uniforms.view, width, height);
     gl.uniform1f(uniforms.pixelScale, scale);
@@ -256,11 +233,10 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
 
   function drawSurfaces(discs) {
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(surface.grainMotion, reducedMotion.matches ? 0 : 0.12 * (0.5 - 0.5 * Math.cos(time * Math.PI / 6)));
     for (const disc of discs) {
       gl.uniform2f(surface.center, disc.x, disc.y);
       gl.uniform1f(surface.radius, disc.radius);
-      gl.uniform4f(surface.material, disc.side, disc.grainSeed, disc.grainSize, disc.shading);
+      gl.uniform2f(surface.material, disc.side, disc.shading);
       gl.uniform2f(surface.rotation, Math.cos(disc.textureAngle), Math.sin(disc.textureAngle));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
@@ -283,6 +259,99 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
   let cueScale = 1;
   let frame = 0;
   let previous;
+  const sounds = new Map();
+  const impactVoices = [];
+  let impactVoiceIndex = 0;
+  let soundPhase = 'closed';
+  let openingStarted = 0;
+  let nextImpactCue = 0;
+  let lastAudibleMovement = -Infinity;
+
+  if (!preview) {
+    for (const cue of ['break', 'shift', 'settle']) {
+      const audio = new Audio();
+      if (cue === 'shift') audio.volume = 0;
+      audio.preload = 'auto';
+      audio.src = `assets/audio/work-b/${cue}.wav`;
+      sounds.set(cue, audio);
+    }
+    for (let i = 0; i < 4; i++) {
+      const voice = sounds.get('break').cloneNode();
+      voice.preservesPitch = false;
+      impactVoices.push(voice);
+    }
+    const stopSounds = () => {
+      for (const audio of [...sounds.values(), ...impactVoices]) audio.pause();
+    };
+    document.addEventListener('duality:sound-toggle', () => {
+      if (!soundEnabled()) stopSounds();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopSounds();
+    });
+    window.addEventListener('pagehide', stopSounds);
+  }
+
+  function soundEnabled() {
+    return !preview && !document.hidden &&
+      document.querySelector('.bgm-toggle')?.getAttribute('aria-pressed') === 'true';
+  }
+
+  function playCue(cue) {
+    if (!soundEnabled()) return;
+    const audio = sounds.get(cue);
+    if (!audio.paused) return;
+    audio.playbackRate = 1;
+    audio.volume = 1;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  function followSpreadSound(nextSpread, speed) {
+    if (preview) return;
+    const paper = sounds.get('shift');
+    const paperLevel = soundEnabled() && pointer && speed >= 0.15
+      ? mix(0.08, 0.23, clamp(intensity))
+      : 0;
+    if (paperLevel > 0) lastAudibleMovement = time;
+    paper.volume = mix(paper.volume, paperLevel, 0.18);
+    if (paperLevel > 0 && paper.paused) {
+      paper.loop = true;
+      paper.play().catch(() => {});
+    } else if (paperLevel === 0 && paper.volume < 0.015) {
+      paper.pause();
+    }
+    if (soundPhase === 'closed' && nextSpread >= 0.14 && nextSpread > spread) {
+      soundPhase = 'opening';
+      openingStarted = time;
+      playCue('break');
+    } else if (soundPhase !== 'closed' && nextSpread <= 0.06 && nextSpread < spread && !latched) {
+      soundPhase = 'closed';
+      for (const voice of impactVoices) voice.pause();
+      playCue('settle');
+      lastAudibleMovement = -Infinity;
+    } else if (soundPhase === 'opening' && nextSpread >= 0.32 && time - openingStarted >= 0.16) {
+      soundPhase = 'spread';
+    }
+
+    if (latched && Number.isFinite(lastAudibleMovement) && time - lastAudibleMovement >= 0.22) {
+      lastAudibleMovement = -Infinity;
+      playCue('settle');
+    }
+
+    if (soundPhase !== 'closed' && pointer && speed >= 0.55 &&
+        time >= nextImpactCue && soundEnabled()) {
+      const urgency = clamp((speed - 0.55) / 2.4);
+      const impact = impactVoices[impactVoiceIndex];
+      impactVoiceIndex = (impactVoiceIndex + 1) % impactVoices.length;
+      impact.playbackRate = mix(0.94, 1.67, urgency) +
+        (Math.random() - 0.5) * urgency * 0.72;
+      impact.volume = mix(0.29, 0.53, urgency);
+      impact.currentTime = Math.random() * urgency * 0.07;
+      impact.play().catch(() => {});
+      nextImpactCue = time + mix(0.46, 0.045, urgency);
+    }
+  }
 
   function standardEase(progress) {
     const p = clamp(progress);
@@ -428,6 +497,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
     if (target === 0 && intensity < 0.001) intensity = 0;
 
     const nextSpread = Math.max(manualOpening(), intensity);
+    followSpreadSound(nextSpread, speed);
     const nextBreathing = 1 + 0.015 * Math.sin(2 * Math.PI * time / 12) * (1 - nextSpread);
     if (step > 0 || nextSpread !== spread || cueWasActive || time === cueStarted) {
       spread = nextSpread;
@@ -451,6 +521,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       clearPointer();
       if (reducedMotion.matches) {
         spread = Number(latched);
+        soundPhase = latched ? 'spread' : 'closed';
         breathing = 1;
         intensity = 0;
         cueStarted = -Infinity;
@@ -491,6 +562,14 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
   function toggleSpread() {
     morph = { from: spread, started: time };
     latched = !latched;
+    if (reducedMotion.matches) {
+      playCue(latched ? 'break' : 'settle');
+    } else if (latched && soundPhase === 'closed') {
+      // The explicit gesture can start the cue even on browsers that gate audio.
+      soundPhase = 'opening';
+      openingStarted = time;
+      playCue('break');
+    }
     sync();
   }
 

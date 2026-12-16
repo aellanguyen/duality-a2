@@ -1,0 +1,653 @@
+/* KUNSTFORMEN — The Grey Zone between Technical and Creative
+   Generative, animated plate: a frame of grainy grey spheres (the rule)
+   on which a living, organic pattern grows (the creative part).
+   Both are made of the same material: soft-lit, grainy spheres.
+
+   CONCEPT
+     the frame    → pure rule. Only circles. Their radii follow the golden
+                    ratio (1, 1/φ, 1/φ², 1/φ³ …) and their centres sit on
+                    exact, special positions. Every reload builds one of
+                    two layouts:
+                      ROSETTE  rings of circles on concentric orbits with
+                               n-fold rotation + mirror symmetry (n = 5…12)
+                      LATTICE  a repeating wallpaper (square p4m or
+                               hexagonal p6m): circles on the lattice
+                               points, on the edge midpoints and in the
+                               holes between them, covering the whole sheet
+                    Kept deliberately SIMPLE: few circles, one calm material.
+     creativity   → a few circles that LINK the frame: each sits in the gap
+                    between two neighbouring technical circles and overlaps
+                    both. Only one or two kinds of link are used (nearest
+                    neighbours first), repeated by the same symmetry as the
+                    frame, so there are few of them, yet every technical
+                    circle is tied to its neighbours. They CLIP the frame:
+                    where one covers a technical sphere, that sphere is
+                    inverted (light ↔ dark) — lenses, crescents, inverted
+                    moons. These shapes belong neither to the rule nor to
+                    creativity: they exist only where both meet.
+
+   ANIMATION (the concept as a story)
+     Timing, easing, palette, noise and grain follow the team's
+     DUALITY Animation & Visual Framework v1.
+     01 RULE     0 – 2.4 s   the grey spheres fill in from the centre
+                             (720 ms clip reveal): the technical frame
+     02 CLIP     2.4 – 5 s   the creative circles appear and clip the
+                             frame, in every slice at once: a new shape
+     03 BALANCE  afterwards  the frame stands still (rule), the organism
+                             keeps breathing (life) — and still both stay
+                             perfectly symmetric: the grey zone
+
+   Built on top of the original golden-ratio tiling and branching code
+   (by Bao Chau - s3891976).
+
+   AI-Generated Code Citation:
+   Circle frame, grain shading, symmetric organic growth, animation and
+   layout written with Claude (Anthropic, 2026)
+   [Prompts: "Change the visuals to look like this Haeckel plate, make it
+   generative, add animation if needed for the concept, and explain it.",
+   "Make it closer to this style (grainy grey circles): the circles are
+   the technical frame, the organic part grows on it as a pattern." and
+   "Give the circles a completely different layout, remove the leaves and
+   make the organic part the same style as the circles." and "Turn the
+   organic lines into circle details, it can be simpler."]
+
+   A new artwork is generated every time the page is (re)loaded: one seed
+   is picked at load time and drives every random() and noise() call.
+
+   Controls:  reload page = new plate | SPACE = replay growth | S = save PNG
+*/
+
+// VARIABLES & SETUP ------------------------------------------------------
+
+let phi = (1 + Math.sqrt(5)) / 2;
+let triangles = [];          // student's golden-ratio tiling (nucleus texture)
+let SEED;                    // picked once per page load
+const isPreview = document.documentElement.classList.contains("technique-thumbnail");
+let previewPlaying = false;
+let previewTime;
+let S, U, CX, CY;            // S = short side, U = pixels per frame unit, (CX, CY) = centre
+let LAYOUT, HEX;             // "rosette" | "lattice"; hexagonal or square lattice
+let NF;                      // n-fold rotation + mirror symmetry
+let OPS = [];                // the point group: every copy = rotate(b) · mirror(s)
+let TRANS = [];              // lattice translations (one [0, 0] for a rosette)
+let seeds = [];              // circles of one slice (the rule)
+let baseCircles = [];        // one motif: the seeds after the point group
+let circles = [];            // the whole sheet: motifs at every translation
+let tendrils = [];           // the creative circles (one per link class)
+let LIMIT;                   // the organism stays inside its motif
+let plate;                  // pre-rendered spheres
+let artworkCanvas, exportGrain;
+let shapeBuf, workBuf, lightTex;   // for the clipping
+let startMs = 0;
+
+// DUALITY framework v1 — shared tokens (timing in seconds, sizes in CSS px)
+const EASE_ENTER    = [0.22, 1, 0.36, 1];   // reveal / entry
+const EASE_STANDARD = [0.4, 0, 0.2, 1];     // structural change
+const T_ARTWORK = 0.72, T_MORPH = 0.96;
+const T_STAGGER = 0.08, T_REDUCED = 0.12;
+const NOISE_RATE = 0.12;                    // noise units / s
+const NOISE_IDLE_PX = 3;                    // idle geometry-noise amplitude
+const BG = 8;                               // #080808
+const ART_DARK = 0x20 / 255, ART_LIGHT = 0xB8 / 255, ART_HIGHLIGHT = 0xD6 / 255;
+
+// active clock: pauses while the tab is hidden (no jump on return)
+let activeMs = 0, lastNow = null;
+document.addEventListener("visibilitychange", () => { lastNow = null; });
+function tickClock() {
+  let now = performance.now();
+  if (lastNow !== null && !document.hidden) activeMs += now - lastNow;
+  lastNow = document.hidden ? null : now;
+}
+
+// prefers-reduced-motion is read by the renderer, not only by CSS
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+let reducedMotion = reducedMotionQuery.matches;
+reducedMotionQuery.addEventListener("change", e => { reducedMotion = e.matches; });
+
+
+function setup() {
+  const canvas = createCanvas(windowWidth, windowHeight);
+  canvas.parent("technique-stage");
+  artworkCanvas = canvas.elt;
+  SEED = isPreview ? 42 : Math.floor(Math.random() * 1e9);
+  noiseSeed(2026);                          // shared noise: seeded once, never reseeded
+  noiseDetail(3, 0.5);
+  generateSystem();
+  if (isPreview) {
+    noLoop();
+    window.addEventListener("message", event => {
+      if (event.source !== window.parent) return;
+      if (event.data === "duality:technique-preview-play" && !reducedMotion) {
+        previewPlaying = true;
+        document.documentElement.classList.add("technique-hovering");
+        lastNow = null;
+        replayGrowth();
+        loop();
+      } else if (event.data === "duality:technique-preview-rest") {
+        previewPlaying = false;
+        document.documentElement.classList.remove("technique-hovering");
+        noLoop();
+      }
+    });
+  } else {
+    exportGrain = new Image();
+    exportGrain.src = "assets/work-grain.png";
+    document.querySelector("#technique-replay").addEventListener("click", replayGrowth);
+    document.querySelector("#technique-save").addEventListener("click", savePlate);
+    document.querySelector("#technique-controls").hidden = false;
+  }
+}
+
+function generateSystem() {
+  // same seed → same artwork (e.g. after a window resize)
+  randomSeed(SEED);
+  S = min(width, height);
+
+  generateFrame();
+  fitFrame();
+  generateOrganism();
+  if (isPreview) {
+    previewTime = Math.max(T_ARTWORK, ...tendrils.map(tendril => tendril.birth + T_MORPH));
+  }
+  renderPlate();
+  buildClipLayers();
+
+  startMs = activeMs;
+}
+
+// small helpers
+// CSS cubic-bezier timing: find the point whose x = progress, return its y
+function ease(progress, [x1, y1, x2, y2]) {
+  let p = Math.min(1, Math.max(0, progress));
+  if (p === 0 || p === 1) return p;
+  const axis = (t, a, b) => { let r = 1 - t; return 3 * r * r * t * a + 3 * r * t * t * b + t * t * t; };
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    let m = (lo + hi) / 2;
+    if (axis(m, x1, x2) < p) lo = m; else hi = m;
+  }
+  return axis((lo + hi) / 2, y1, y2);
+}
+function shuffleArray(array) {
+  let result = array.slice();
+  for (let i = result.length - 1; i > 0; i--) {
+    let j = floor(random(i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function angDiff(a, b) { return ((a - b) % TWO_PI + 3 * Math.PI) % TWO_PI - Math.PI; }
+
+/* GENERATE TRIANGLES
+  AI-Generated Code Citation:
+  Base triangle generation and golden ratio subdivision
+  Algorithm generated with ChatGPT (2026)
+  [Prompt: "Generate geometric shapes based on the mathematical principles of the golden ratio."]
+
+  Student Edits & Developments:
+  - Modified the angle calculation to create more varied and less uniform
+    initial triangle arrangements by adding random() into the angle calculation
+  Adaptation (Claude, 2026): centre and radius are now parameters; the
+  tiling becomes the texture of the nucleus, folded by the plate's symmetry. */
+function generateTiling(cx, cy, radius) {
+  triangles = [];
+  let triangleCount = floor(random(6, 17));
+  let subdivisionCount = floor(random(2, 5));
+  let rotation = random(Math.PI * 2);
+  let center = createVector(cx, cy);
+
+  for (let i = 0; i < triangleCount; i++) {
+    let angle1 = rotation + TWO_PI * 2 * i / triangleCount;
+    let angle2 = rotation + Math.PI * 2 * random() * (i + 1) / triangleCount;
+
+    let a = center.copy();
+    let b = createVector(center.x + cos(angle1) * radius, center.y + sin(angle1) * radius);
+    let c = createVector(center.x + cos(angle2) * radius, center.y + sin(angle2) * radius);
+
+    triangles.push({ a, b, c, type: floor(random(2)) });
+  }
+
+  for (let iteration = 0; iteration < subdivisionCount; iteration++) {
+    let next = [];
+
+    for (let t of triangles) {
+      let { a, b, c, type } = t;
+      let ab = p5.Vector.lerp(a, b, 1 / phi);
+
+      if (type === 0) {
+        next.push(
+          { a: c.copy(), b: ab.copy(), c: b.copy(), type: 0 },
+          { a: ab.copy(), b: c.copy(), c: a.copy(), type: 1 }
+        );
+      } else {
+        let ac = p5.Vector.lerp(a, c, 1 / phi);
+        next.push(
+          { a: c.copy(), b: ab.copy(), c: ac.copy(), type: 1 },
+          { a: ab.copy(), b: b.copy(), c: ac.copy(), type: 0 },
+          { a: b.copy(), b: c.copy(), c: ac.copy(), type: 0 }
+        );
+      }
+    }
+    triangles = next;
+  }
+}
+
+/* ======================================================================
+   SYMMETRY (Claude, 2026)
+   Frame coordinates: y points down, angles are measured clockwise from
+   "up". One slice (the fundamental domain) is the wedge 0 … π/n. A motif
+   is designed inside one slice and copied by every element of the point
+   group (mirror, then rotate); a lattice then repeats the motif.
+   ====================================================================== */
+
+function applyOp(op, x, y) {
+  x *= op.s;
+  let c = Math.cos(op.b), s = Math.sin(op.b);
+  return [x * c - y * s, x * s + y * c];
+}
+function polar(rho, a) { return [rho * Math.sin(a), -rho * Math.cos(a)]; }
+function sliceAngle() { return Math.PI / NF; }
+function inDomain(x, y) {
+  if (x * x + y * y < 1e-10) return true;
+  let a = Math.atan2(x, -y);
+  return a >= -1e-6 && a <= sliceAngle() + 1e-6;
+}
+
+/* ======================================================================
+   THE FRAME — circles only (the technical rule)
+   ====================================================================== */
+
+function generateFrame() {
+  LAYOUT = random() < 0.5 ? "rosette" : "lattice";
+  HEX = random() < 0.5;
+  NF = LAYOUT === "lattice" ? (HEX ? 6 : 4) : random([5, 6, 7, 8, 9, 10, 12]);
+  OPS = [];
+  for (let k = 0; k < NF; k++) {
+    for (let s of [1, -1]) {
+      OPS.push({ b: TWO_PI * k / NF, s });
+    }
+  }
+
+  seeds = [];
+  const W = sliceAngle();
+  const rs = k => Math.pow(phi, -k);          // golden ladder 1, 1/φ, 1/φ², …
+
+  if (LAYOUT === "rosette") {
+    // kept simple: one or two orbits (radii 1 and 1/φ) of n circles that
+    // just touch (f = 1), leave a gap (f < 1) or overlap (f > 1)
+    let rings = random() < 0.5 ? 1 : 2;
+    for (let j = 0; j < rings; j++) {
+      let rho = rs(j);
+      let f = random([1 / phi, 1, 1.3]);
+      seeds.push(makeSeed(rho, j === 0 ? 0 : W, rho * Math.sin(PI / NF) * f));
+    }
+    if (random() < 0.5) seeds.push(makeSeed(0, 0, rs(rings + 1)));
+  } else {
+    // special positions of the lattice: lattice point, edge midpoint, hole
+    let hole = HEX ? 1 / Math.sqrt(3) : Math.SQRT1_2;
+    // kept simple: a circle on every lattice point, plus at most one more
+    seeds.push(makeSeed(0, 0, 0.5 * random([rs(1), 1])));
+    if (random() < 0.6) seeds.push(random() < 0.5 ? makeSeed(0.5, 0, 0.5 * rs(random([2, 3])))
+                                                   : makeSeed(hole, W, 0.5 * rs(random([2, 3]))));
+  }
+  seeds.sort((p, q) => p.z - q.z);
+
+  // the point group → one motif
+  baseCircles = [];
+  seeds.forEach((sd, id) => {
+    let placed = [];
+    for (let op of OPS) {
+      let [x, y] = applyOp(op, sd.x, sd.y);
+      if (placed.some(p => Math.hypot(p[0] - x, p[1] - y) < 1e-6)) continue;
+      placed.push([x, y]);
+      baseCircles.push(Object.assign({}, sd, {
+        id, x, y,
+        L: applyOp(op, sd.L[0], sd.L[1]),
+        wedge: sd.wedge ? { v: applyOp(op, sd.wedge.v[0], sd.wedge.v[1]), c: sd.wedge.c, k: sd.wedge.k } : null
+      }));
+    }
+  });
+}
+
+/* Every technical circle gets the same calm material: a soft-lit grainy
+   sphere (no cuts, no black overlaps: the rule stays simple). Shading
+   respects the symmetry: a circle on a mirror axis is lit along that
+   axis, a circle in the centre of the motif is lit radially. */
+function makeSeed(rho, a, r, forceKind) {
+  let [x, y] = polar(rho, a);
+  let W = sliceAngle();
+  let centre = rho === 0;
+  let onAxis = centre || a < 1e-6 || Math.abs(a - W) < 1e-6;
+  let sd = { rho, a, r, x, y, kind: "sphere", z: random(), g: 1.2, xor: false, wedge: null,
+             radial: false, alpha: 0.95, lo: ART_DARK, hi: ART_LIGHT };   // shared ramp #202020 → #B8B8B8
+
+  // light direction
+  if (centre) { sd.radial = true; sd.L = [0, 0]; }
+  else if (onAxis) sd.L = polar(random([-1, 1]), a);
+  else {
+    let ang = Math.atan2(-y, -x) + random(-0.9, 0.9) + (random() < 0.25 ? PI : 0);
+    sd.L = [Math.cos(ang), Math.sin(ang)];
+  }
+
+  return sd;
+}
+
+// scale the frame to the screen and lay out the translations
+function fitFrame() {
+  CX = width / 2;
+  CY = height / 2;
+  if (isPreview) {
+    const extent = Math.max(...baseCircles.map(c => Math.hypot(c.x, c.y) + c.r));
+    U = S * 0.47 / extent;
+    LIMIT = extent;
+    TRANS = [[0, 0]];
+    circles = [...baseCircles].sort((a, b) => a.z - b.z);
+    return;
+  }
+  if (LAYOUT === "rosette") {
+    let E = 0;
+    for (let c of baseCircles) E = max(E, Math.hypot(c.x, c.y) + c.r);
+    U = S * 0.42 / E;
+    LIMIT = E;
+    TRANS = [[0, 0]];
+  } else {
+    U = S / random(2.6, 3.4);
+    LIMIT = 0.8;
+    let a1 = HEX ? polar(1, 0) : [1, 0], a2 = HEX ? polar(1, PI / 3) : [0, 1];
+    let M = ceil(Math.hypot(width, height) / U) + 2;
+    TRANS = [];
+    for (let i = -M; i <= M; i++) {
+      for (let j = -M; j <= M; j++) {
+        let x = i * a1[0] + j * a2[0], y = i * a1[1] + j * a2[1];
+        let sx = CX + x * U, sy = CY + y * U;
+        if (sx > -1.4 * U && sx < width + 1.4 * U && sy > -1.4 * U && sy < height + 1.4 * U) TRANS.push([x, y]);
+      }
+    }
+    TRANS.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+  }
+
+  // the whole sheet, without duplicates (shared edge / hole circles)
+  circles = [];
+  let seen = new Set();
+  for (let c of baseCircles) {
+    for (let [tx, ty] of TRANS) {
+      let x = c.x + tx, y = c.y + ty;
+      let sx = CX + x * U, sy = CY + y * U, R = c.r * U;
+      if (sx + R < 0 || sx - R > width || sy + R < 0 || sy - R > height) continue;
+      let tag = Math.round(x * 1e4) + "," + Math.round(y * 1e4) + "," + c.id;
+      if (seen.has(tag)) continue;
+      seen.add(tag);
+      circles.push(Object.assign({}, c, { x, y }));
+    }
+  }
+  circles.sort((p, q) => p.z - q.z);
+
+}
+
+/* Grainy sphere rendering, pixel by pixel (Claude, 2026).
+   Circles are painted back to front as soft-lit spheres or frosted glass.
+   Where two "cut" circles overlap, the light falls to black. */
+function renderPlate() {
+  let w = width, h = height, n = w * h;
+  let V = new Float32Array(n), X = new Uint8Array(n);
+
+  V.fill(BG / 255);
+
+  for (let c of circles) {
+    let cx = CX + c.x * U, cy = CY + c.y * U, R = c.r * U;
+    let xa = max(0, floor(cx - R - 1)), xb = min(w - 1, ceil(cx + R + 1));
+    let ya = max(0, floor(cy - R - 1)), yb = min(h - 1, ceil(cy + R + 1));
+    let R1 = (R + 1) * (R + 1);
+    for (let py = ya; py <= yb; py++) {
+      for (let px = xa; px <= xb; px++) {
+        let dx = px + 0.5 - cx, dy = py + 0.5 - cy, d2 = dx * dx + dy * dy;
+        if (d2 > R1) continue;
+        let d = Math.sqrt(d2), cov = Math.min(1, R - d + 0.5);
+        if (cov <= 0) continue;
+        let u = dx / R, v = dy / R, s;
+        if (c.radial) s = c.hi + (c.lo - c.hi) * Math.pow(d / R, c.g);
+        else {
+          let t = u * c.L[0] + v * c.L[1];
+          s = c.lo + (c.hi - c.lo) * Math.pow(Math.max(0, t * 0.5 + 0.5), c.g);
+        }
+        if (c.kind === "sphere") s *= 1 - 0.3 * Math.pow(d / R, 6);
+        if (c.wedge && d > 0.5) {
+          if ((dx * c.wedge.v[0] + dy * c.wedge.v[1]) / d > c.wedge.c) s *= c.wedge.k;
+        }
+        let i = py * w + px, al = c.alpha * cov;
+        V[i] = V[i] * (1 - al) + s * al;
+        if (c.xor && d < R) X[i]++;
+      }
+    }
+  }
+  plate = toneImage(plate, V, X, w, h);
+}
+
+function toneImage(g, V, X, w, h) {
+  if (g) g.remove();
+  g = createGraphics(w, h);
+  g.pixelDensity(1);
+  g.loadPixels();
+  let px = g.pixels;
+  for (let i = 0; i < w * h; i++) {
+    let v = V[i];
+    if (X && X[i] >= 2) v *= 0.07;
+    v = v < 0 ? 0 : v > 1 ? 1 : v;
+    let c = v * 255, j = i * 4;
+    px[j] = px[j + 1] = px[j + 2] = c;
+    px[j + 3] = 255;
+  }
+  g.updatePixels();
+  return g;
+}
+
+/* Texture for the creative circles (Claude, 2026): a bright, slightly
+   shaded grey that uses the shared artwork grain overlay. */
+function buildClipLayers() {
+  let w = width, h = height, diag = Math.hypot(w, h);
+  let V = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      V[y * w + x] = ART_HIGHLIGHT - (ART_HIGHLIGHT - ART_LIGHT) * Math.min(1, Math.hypot(x - CX + U * 0.3, y - CY + U * 0.3) / diag * 2);
+    }
+  }
+  lightTex = toneImage(lightTex, V, null, w, h);
+
+  for (let name of ["shapeBuf", "workBuf"]) {
+    let c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    if (name === "shapeBuf") shapeBuf = c; else workBuf = c;
+  }
+}
+
+/* ======================================================================
+   CREATIVITY — a few circles that LINK the technical frame (Claude, 2026)
+   ====================================================================== */
+
+/* For every pair of neighbouring technical circles there is a "link": a
+   creative circle centred in the gap between them, just big enough to
+   overlap both. Links come in classes (all links that are copies of each
+   other under the symmetry). Only one or two classes are used — the
+   nearest neighbours first — so there are few creative circles, yet
+   every technical circle is tied to its neighbours. */
+function generateOrganism() {
+  tendrils = [];
+  let lat = LAYOUT === "lattice";
+  let near = circles.filter(c => Math.hypot(c.x, c.y) < LIMIT + c.r + 1.2);
+
+  // 1. every candidate link (one representative per class, inside one slice)
+  let classes = new Map();
+  for (let i = 0; i < near.length; i++) {
+    for (let j = i + 1; j < near.length; j++) {
+      let A = near[i], C = near[j];
+      let dx = C.x - A.x, dy = C.y - A.y, d = Math.hypot(dx, dy);
+      if (d < 1e-6) continue;
+      let gap = d - A.r - C.r;
+      if (gap < -0.6 * Math.min(A.r, C.r)) continue;       // already deeply overlapping
+      let k = (A.r + gap / 2) / d;
+      let x = A.x + dx * k, y = A.y + dy * k;
+      if (!inDomain(x, y) || Math.hypot(x, y) > LIMIT) continue;
+      let tag = [Math.min(A.r, C.r).toFixed(3), Math.max(A.r, C.r).toFixed(3), d.toFixed(3)].join("|");
+      if (classes.has(tag)) continue;
+      classes.set(tag, { x, y, gap, r: Math.max(0, gap / 2) + Math.max(0.6 * Math.min(A.r, C.r), lat ? 0.1 : 0.14) });
+    }
+  }
+
+  // 2. nearest neighbours first; one or two classes of links
+  let list = [...classes.values()].sort((p, q) => p.gap - q.gap);
+  let count = Math.min(list.length, random() < 0.5 ? 1 : 2);
+  for (let k = 0; k < count; k++) {
+    let L = list[k];
+    tendrils.push({ x: L.x, y: L.y, r: Math.min(L.r, lat ? 0.35 : 0.5), birth: 2.4 + k * T_STAGGER, ns: random(1000) });
+  }
+
+  // 3. every copy on the sheet, each exactly once (copies on a mirror axis
+  //    or shared by two lattice cells would otherwise cancel in the XOR)
+  let seen = new Set();
+  for (let o of tendrils) {
+    o.at = [];
+    for (let op of OPS) {
+      let [ox, oy] = applyOp(op, o.x, o.y);
+      for (let [tx, ty] of TRANS) {
+        let x = ox + tx, y = oy + ty;
+        let tag = Math.round(x * 1e4) + "," + Math.round(y * 1e4);
+        if (seen.has(tag)) continue;
+        seen.add(tag);
+        let sx = CX + x * U, sy = CY + y * U, R = o.r * U * 1.2;
+        if (sx + R < 0 || sx - R > width || sy + R < 0 || sy - R > height) continue;
+        o.at.push([sx, sy]);
+      }
+    }
+  }
+}
+
+/* Each frame the creative circles are drawn whole (XOR: where two of
+   them overlap they cancel), filled with a bright grainy texture, and
+   laid over the frame with a "difference" blend: where a creative circle
+   covers a technical sphere, the sphere turns inside out (light ↔ dark);
+   over the empty background it is a pale disc. The new shape is made by
+   neither alone: only where they meet. */
+function drawOrganism(t) {
+  let sh = shapeBuf.getContext("2d");
+  sh.globalCompositeOperation = "source-over";
+  sh.clearRect(0, 0, width, height);
+  sh.globalCompositeOperation = "xor";
+  sh.fillStyle = "#fff";
+  let any = false, fade = 1;
+  for (let o of tendrils) {
+    let grow;
+    if (reducedMotion) {
+      // still state: full size, short opacity only, no stagger, no breathing
+      let p = constrain((t - tendrils[0].birth) / T_REDUCED, 0, 1);
+      if (p <= 0) continue;
+      grow = 1; fade = p;
+    } else {
+      // structural change: 960 ms, ease-standard, no overshoot
+      grow = ease((t - o.birth) / T_MORPH, EASE_STANDARD);
+      if (grow <= 0) continue;
+    }
+    // breathing = geometry noise: 0.12 units/s, 3 px idle amplitude
+    let amp = reducedMotion ? 0 : NOISE_IDLE_PX;
+    let r = Math.max(0, o.r * U * grow + amp * grow * (2 * noise(o.ns, t * NOISE_RATE) - 1));
+    for (let [sx, sy] of o.at) {
+      sh.beginPath();
+      sh.arc(sx, sy, r, 0, TWO_PI);
+      sh.fill();
+      any = true;
+    }
+  }
+  sh.globalCompositeOperation = "source-over";
+  if (!any) return;
+
+  let wk = workBuf.getContext("2d");
+  wk.globalCompositeOperation = "source-over";
+  wk.clearRect(0, 0, width, height);
+  wk.drawImage(shapeBuf, 0, 0);
+  wk.globalCompositeOperation = "source-in";
+  wk.drawImage(lightTex.elt, 0, 0);
+  wk.globalCompositeOperation = "source-over";
+  let ctx = drawingContext;
+  ctx.save();
+  ctx.globalCompositeOperation = "difference";
+  ctx.globalAlpha = fade;
+  ctx.drawImage(workBuf, 0, 0, width, height);
+  ctx.restore();
+}
+
+// DRAW -------------------------------------------------------------------
+
+function draw() {
+  tickClock();
+  let t = (activeMs - startMs) / 1000;
+  if (isPreview) {
+    if (previewPlaying) previewTime = (tendrils[0]?.birth ?? 0) + t;
+    t = previewTime;
+  }
+
+  background(BG);
+
+  // the grey spheres fill in from the centre: one clip reveal, 720 ms,
+  // ease-enter, no start delay (reduced motion: 120 ms opacity, no mask)
+  let rv = isPreview ? 1 : reducedMotion ? constrain(t / T_REDUCED, 0, 1)
+                                       : ease(t / T_ARTWORK, EASE_ENTER);
+  if (rv >= 1) image(plate, 0, 0, width, height);
+  else if (rv > 0) {
+    let ctx = drawingContext;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(CX, CY, reducedMotion ? Math.hypot(width, height) : rv * Math.hypot(width, height), 0, TWO_PI);
+    ctx.clip();
+    ctx.globalAlpha = rv;
+    image(plate, 0, 0, width, height);
+    ctx.restore();
+  }
+
+  drawOrganism(t);
+}
+
+// INTERACTION ------------------------------------------------------------
+// A new artwork only appears when the page is reloaded.
+
+function replayGrowth() {
+  startMs = activeMs;
+}
+
+function savePlate() {
+  if (!exportGrain.naturalWidth) {
+    saveCanvas("kunstformen", "png");
+    return;
+  }
+  const output = document.createElement("canvas");
+  output.width = artworkCanvas.width;
+  output.height = artworkCanvas.height;
+  const ctx = output.getContext("2d");
+  ctx.drawImage(artworkCanvas, 0, 0);
+  const styles = getComputedStyle(document.documentElement);
+  const size = parseFloat(styles.getPropertyValue("--work-grain-size"));
+  const pattern = ctx.createPattern(exportGrain, "repeat");
+  pattern.setTransform(new DOMMatrix().scaleSelf(
+    output.width / width * size / exportGrain.width,
+    output.height / height * size / exportGrain.height
+  ));
+  ctx.fillStyle = pattern;
+  ctx.globalAlpha = Number(styles.getPropertyValue("--work-grain-opacity"));
+  ctx.globalCompositeOperation = styles.getPropertyValue("--work-grain-blend").trim();
+  ctx.fillRect(0, 0, output.width, output.height);
+  saveCanvas(output, "kunstformen", "png");
+}
+
+function keyPressed(event) {
+  if (isPreview || event.metaKey || event.ctrlKey || event.altKey ||
+      event.repeat || event.target.closest("a, button")) return;
+  if (key === " ") {
+    replayGrowth();
+    return false;
+  }
+  if (key.toLowerCase() === "s") savePlate();
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight, true);
+  generateSystem();          // same SEED → same artwork, re-laid out
+  if (isPreview) redraw();
+}

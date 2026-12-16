@@ -1,6 +1,8 @@
 (() => {
+  if (document.documentElement.classList.contains("technique-thumbnail")) return;
   const audio = new Audio('assets/bgm.mp3');
   audio.loop = true;
+  if (document.body.classList.contains('resistance-page')) audio.volume = 0.68;
   audio.preload = 'none';
 
   const toggle = document.createElement('button');

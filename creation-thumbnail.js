@@ -237,34 +237,6 @@
     return { x: x * s, y: y * s };
   }
 
-  // Static 256x256 ultra-fine monochrome print grain (Framework Section 9.2)
-  let sharedGrainUrl = null;
-  function getGrainDataUrl() {
-    if (sharedGrainUrl) return sharedGrainUrl;
-    const tilePx = 256;
-    const c = document.createElement("canvas");
-    c.width = tilePx;
-    c.height = tilePx;
-    const ctx = c.getContext("2d");
-    const img = ctx.createImageData(tilePx, tilePx);
-    const data = img.data;
-    let seed = 2026;
-    for (let i = 0; i < data.length; i += 4) {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const a = (seed >>> 24) & 255;
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const b = (seed >>> 24) & 255;
-      const v = (a + b) >> 1;
-      data[i] = v;
-      data[i + 1] = v;
-      data[i + 2] = v;
-      data[i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    sharedGrainUrl = c.toDataURL("image/png");
-    return sharedGrainUrl;
-  }
-
   class Frame10TactileHover {
     constructor(el) {
       this.el = el;
@@ -276,11 +248,6 @@
       stage.className = "creation-stage";
       stage.appendChild(this.canvas);
 
-      const grain = document.createElement("div");
-      grain.className = "creation-grain";
-      grain.style.backgroundImage = `url(${getGrainDataUrl()})`;
-
-      this.el.prepend(grain);
       this.el.prepend(stage);
 
       // Per-layer damped spring state (position sway x/y + velocity vx/vy + angular sway r/vr)

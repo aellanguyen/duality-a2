@@ -5,18 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Technique ↔ Creativity · Duality</title>
 <link rel="stylesheet" href="style.css">
+<script>
+  if (new URLSearchParams(location.search).has('preview')) {
+    document.documentElement.classList.add('technique-thumbnail');
+  }
+</script>
+<script src="vendor/p5.js" defer></script>
+<script src="technique-creativity.js" defer></script>
 <script src="bgm.js" defer></script>
 <script src="ui-audio.js" defer></script>
 </head>
 <body>
-<header>
-  <a class="brand" href="index.html">Duality</a>
-  <nav aria-label="Main navigation"><a href="index.html#explore">Back to Explore</a></nav>
-</header>
-<main class="frame work-detail">
-  <h1>Technique ↔ Creativity</h1>
-  <p>Artwork concept to be decided.</p>
-  <a href="index.html#media-a">Back to the slider</a>
-</main>
+<main class="creation-scene work-grain" id="technique-stage" aria-label="Kunstformen — The Grey Zone · Technique and Creativity"></main>
+<div class="resistance-controls creation-scene-controls technique-navigation">
+  <a href="index.html#media-a">← Back to works</a>
+  <div id="technique-controls" hidden>
+    <button type="button" id="technique-replay">Replay growth</button>
+    <button type="button" id="technique-save">Save PNG</button>
+  </div>
+</div>
 </body>
 </html>

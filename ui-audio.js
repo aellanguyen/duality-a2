@@ -1,4 +1,5 @@
 (() => {
+  if (document.documentElement.classList.contains("technique-thumbnail")) return;
   const clips = new Map();
 
   function playCue(name) {

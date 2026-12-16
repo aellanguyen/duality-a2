@@ -48,7 +48,7 @@
   </section>
   <section id="explore" class="frame explore">
     <h2>Explore the works</h2>
-    <p class="object-note">Select an artwork to open it. Hover over Creation ↔ Displacement to see it move.</p>
+    <p class="object-note">Hover over an artwork to see it move. Select it to open the full work.</p>
     <div class="work-slider">
       <div class="work-controls" hidden>
         <button type="button" id="previous" aria-label="Previous work">‹</button>
@@ -57,15 +57,18 @@
       <div class="work-viewport" tabindex="0" aria-label="Artwork slider. Scroll horizontally or use the arrow keys.">
       <div class="work-track">
           <article class="work" id="media-a" aria-labelledby="theme-a">
-            <a class="work-object" href="work-a.html" aria-label="Open Technique and Creativity">
-              <span class="work-shape shape-a" aria-hidden="true"></span>
-            </a>
+            <div class="technique-preview-stage">
+              <div class="technique-preview">
+                <iframe src="work-a.html?preview" title="Kunstformen preview" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                <a class="work-object" href="work-a.html" aria-label="Open Technique and Creativity"></a>
+              </div>
+            </div>
             <h3 id="theme-a">Technique ↔ Creativity</h3>
             <p>How technical constraints and creative decisions shape each other.</p>
             <a href="work-a.html">Open work</a>
           </article>
           <article class="work" id="media-b" aria-labelledby="theme-b">
-            <a class="work-object resistance-preview" href="work-b.html" aria-label="Open Resistance and Adaptation">
+            <a class="work-object resistance-preview work-grain" href="work-b.html" aria-label="Open Resistance and Adaptation">
               <canvas data-resistance width="640" height="360" aria-hidden="true"></canvas>
             </a>
             <h3 id="theme-b">Resistance ↔ Adaptation</h3>
@@ -74,7 +77,7 @@
           </article>
           <article class="work" id="media-c" aria-labelledby="theme-c">
             <a class="work-object creation-preview" href="work-c.html" aria-label="Open Creation and Displacement">
-              <span class="creation-thumb" aria-hidden="true"></span>
+              <span class="creation-thumb work-grain" aria-hidden="true"></span>
             </a>
             <h3 id="theme-c">Creation ↔ Displacement</h3>
             <p>What creation makes possible and what it displaces.</p>
@@ -581,47 +584,28 @@ function updateNavigation() {
   });
 }
 
-document.querySelectorAll('.work-object:has(.work-shape)').forEach(object => {
-  const shape = object.querySelector('.work-shape');
-  let startX;
-  let startY;
-  let angleX = 0;
-  let angleY = 0;
-  let pointer;
-  let dragged = false;
-
-  object.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    pointer = event.pointerId;
-    startX = event.clientX;
-    startY = event.clientY;
-    dragged = false;
-  });
-  object.addEventListener('pointermove', event => {
-    if (event.pointerId !== pointer) return;
-    const x = event.clientX - startX;
-    const y = event.clientY - startY;
-    if (!dragged && Math.hypot(x, y) < 7) return;
-    dragged = true;
-    object.setPointerCapture(pointer);
-    shape.style.setProperty('--angle-x', `${angleX - y * 0.65}deg`);
-    shape.style.setProperty('--angle-y', `${angleY + x * 0.65}deg`);
-  });
-  object.addEventListener('pointerup', event => {
-    if (event.pointerId !== pointer) return;
-    if (dragged) {
-      angleX -= (event.clientY - startY) * 0.65;
-      angleY += (event.clientX - startX) * 0.65;
-    }
-    pointer = undefined;
-  });
-  object.addEventListener('pointercancel', () => { pointer = undefined; });
-  object.addEventListener('pointerleave', () => {
-    if (!dragged) pointer = undefined;
-  });
-  object.addEventListener('click', event => {
-    if (event.detail && dragged) event.preventDefault();
-  });
+const techniquePreview = document.querySelector('.technique-preview');
+const techniqueFrame = techniquePreview.querySelector('iframe');
+const previewOrigin = location.origin === 'null' ? '*' : location.origin;
+let techniqueHovered = false;
+function sendTechniquePreviewState(play) {
+  techniqueFrame.contentWindow?.postMessage(
+    play ? 'duality:technique-preview-play' : 'duality:technique-preview-rest',
+    previewOrigin
+  );
+}
+techniquePreview.addEventListener('pointerenter', event => {
+  if (event.pointerType === 'touch') return;
+  techniqueHovered = true;
+  sendTechniquePreviewState(true);
+});
+techniquePreview.addEventListener('pointerleave', () => {
+  if (!techniqueHovered) return;
+  techniqueHovered = false;
+  sendTechniquePreviewState(false);
+});
+techniqueFrame.addEventListener('load', () => {
+  if (techniqueHovered) sendTechniquePreviewState(true);
 });
 
 updateActiveWork(0);
