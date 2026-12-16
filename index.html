@@ -500,6 +500,9 @@ const updateOpening = createOpeningAnimation(document.querySelector('.opening-an
 function updateIntro() {
   if (reducedMotion.matches) {
     contradictionCard.inert = false;
+    for (const property of ['--title-opacity', '--intro-quote-opacity', '--opening-fade', '--question']) {
+      titleCard.style.removeProperty(property);
+    }
     updateOpening(1);
     return;
   }
@@ -551,7 +554,7 @@ function selectFromHash() {
   const index = works.findIndex(work => `#${work.id}` === location.hash);
   if (index < 0) return;
   showWork(index, false);
-  requestAnimationFrame(() => document.querySelector('#explore').scrollIntoView());
+  document.querySelector('#explore').scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
 viewport.addEventListener('scroll', () => {
@@ -626,6 +629,7 @@ controls.hidden = false;
 document.querySelector('#previous').addEventListener('click', () => showWork(activeWork - 1));
 document.querySelector('#next').addEventListener('click', () => showWork(activeWork + 1));
 window.addEventListener('hashchange', selectFromHash);
+window.addEventListener('pageshow', () => requestAnimationFrame(selectFromHash));
 function updateLayout() {
   updateIntro();
   updateNavigation();

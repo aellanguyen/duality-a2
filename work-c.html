@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creation ↔ Displacement · Duality</title>
 <link rel="stylesheet" href="style.css">
+<script src="vendor/p5.js" defer></script>
+<script src="creation-displacement-sound.js" defer></script>
+<script src="creation-displacement.js" defer></script>
 <script src="bgm.js" defer></script>
 </head>
-<body>
-<header>
-  <a class="brand" href="index.html">Duality</a>
-  <nav aria-label="Main navigation"><a href="index.html#explore">Back to Explore</a></nav>
-</header>
-<main class="frame work-detail">
-  <h1>Creation ↔ Displacement</h1>
-  <p>Artwork concept to be decided.</p>
-  <a href="index.html#media-c">Back to the slider</a>
+<body class="creation-page">
+<main class="creation-scene" id="du-art-container" aria-label="Echo of Erasure · Creation and Displacement">
+  <div class="creation-scene-grain" id="du-grain" aria-hidden="true"></div>
 </main>
+<div class="resistance-controls creation-scene-controls">
+  <a href="index.html#media-c">← Back to works</a>
+  <button type="button" id="creation-reset" hidden>New pattern</button>
+</div>
 </body>
 </html>

@@ -506,3 +506,26 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
   background: var(--du-text);
   color: var(--du-bg);
 }
+
+.creation-scene {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+.creation-scene canvas {
+  display: block;
+  touch-action: none;
+}
+.creation-scene-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .03;
+  background-size: 256px 256px;
+}
+.creation-page .creation-scene-controls {
+  position: fixed;
+  z-index: 2;
+}
