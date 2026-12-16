@@ -1105,9 +1105,13 @@ void main() {
     lum = uLumA;
   }
 
-  // Sub-LSB Interleaved Gradient Noise dithering eliminates 8-bit grayscale banding!
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  lum = clamp(lum + (ign - 0.5) / 255.0, 0.0, 1.0);
+  // Sample monochrome grain per framebuffer pixel so the texture stays fine on HiDPI.
+  vec3 grainCell = fract(vec3(floor(gl_FragCoord.xy), 19.0) * 0.1031);
+  grainCell += dot(grainCell, grainCell.yzx + 33.33);
+  float grain = fract((grainCell.x + grainCell.y) * grainCell.z) - 0.5;
+  // Keep the low end clean while giving the silver midtones more texture.
+  float grainStrength = 0.36 * smoothstep(0.02, 0.18, lum);
+  lum = clamp(lum + grain * grainStrength, 0.0, 1.0);
 
   float outAlpha = mask * uAlpha;
   gl_FragColor = vec4(vec3(lum) * outAlpha, outAlpha);

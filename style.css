@@ -523,6 +523,7 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
   z-index: 1;
   pointer-events: none;
   opacity: .03;
+  mix-blend-mode: soft-light;
   background-size: 256px 256px;
 }
 .creation-page .creation-scene-controls {
