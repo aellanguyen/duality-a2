@@ -6,7 +6,7 @@
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'bgm-toggle';
-  toggle.textContent = 'Background sound';
+  toggle.textContent = 'Background & UI sound';
   toggle.setAttribute('aria-pressed', 'false');
   document.body.append(toggle);
 
@@ -48,6 +48,8 @@
   toggle.addEventListener('click', () => {
     if (audio.paused) audio.play().catch(syncToggle);
     else audio.pause();
+    syncToggle();
+    document.dispatchEvent(new Event('duality:sound-toggle'));
   });
   audio.addEventListener('playing', syncToggle);
   audio.addEventListener('pause', syncToggle);
