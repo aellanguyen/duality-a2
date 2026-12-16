@@ -5,8 +5,8 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
   const preview = canvas.getAttribute('aria-hidden') === 'true';
   const toggle = document.querySelector('[data-resistance-toggle]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const width = 1920;
-  const height = 1080;
+  const width = preview ? 1440 : 1920;
+  const height = preview ? 1440 : 1080;
   let scale = canvas.width / width;
   const clamp = (value) => Math.max(0, Math.min(1, value));
   const mix = (from, to, amount) => from + (to - from) * amount;

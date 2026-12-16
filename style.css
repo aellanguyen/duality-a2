@@ -213,10 +213,14 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
 }
 .work-track { display: flex; }
 .work {
+  container-type: inline-size;
   flex: 0 0 100%;
   min-width: 0;
   padding: 12px clamp(50px, 5vw, 100px) 12px;
   scroll-snap-align: center;
+}
+.work-object, .technique-preview-stage {
+  --thumbnail-size: min(70cqw, calc(var(--object-height) * .72), 460px);
 }
 .work h3 { margin: 0 0 8px; font-size: clamp(1.25rem, 2.5vw, 3rem); }
 .work-count { display: block; margin: 8px 0 0; }
@@ -240,7 +244,7 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
 }
 .technique-preview {
   position: relative;
-  width: min(100%, var(--object-height), clamp(160px, 30vmin, 300px));
+  width: calc(var(--thumbnail-size) / .94);
   aspect-ratio: 1;
   border-radius: 50%;
   transition: transform 720ms cubic-bezier(.22, 1, .36, 1),
@@ -284,7 +288,7 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
 .work-object.creation-preview { cursor: pointer; }
 .creation-thumb {
   position: relative;
-  width: min(92%, calc(var(--object-height) - 36px), 640px);
+  width: var(--thumbnail-size);
   aspect-ratio: 1;
   border-radius: 50%;
   isolation: isolate;
@@ -296,6 +300,12 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
 .creation-canvas { display: block; width: 100%; height: 100%; }
 
 .work-object.resistance-preview { cursor: pointer; }
+.resistance-preview-art {
+  position: relative;
+  display: block;
+  width: calc(var(--thumbnail-size) * 1440 / 1092);
+  aspect-ratio: 1;
+}
 .resistance-preview canvas {
   display: block;
   width: 100%;
