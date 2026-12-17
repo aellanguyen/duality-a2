@@ -85,6 +85,13 @@ const EASE_ENTER    = [0.22, 1, 0.36, 1];   // reveal / entry
 const EASE_STANDARD = [0.4, 0, 0.2, 1];     // structural change
 const T_ARTWORK = 0.72, T_MORPH = 0.96;
 const T_STAGGER = 0.08, T_REDUCED = 0.12;
+const T_RIPPLE = 1.6, T_RIPPLE2 = 0.6;
+const PULSE_PX = 2, PULSE_PERIOD = 6;
+const HOVER_LIFT = 0.14, HOVER_SWELL = 0.08, HOVER_SMOOTH = 0.12;
+const pointer = { x: 0, y: 0, inside: false };
+const hoverAmt = new Map();
+const cues = new Map();
+const playedCues = new Set();
 const NOISE_RATE = 0.12;                    // noise units / s
 const NOISE_IDLE_PX = 3;                    // idle geometry-noise amplitude
 const BG = 8;                               // #080808
@@ -132,7 +139,32 @@ function setup() {
   } else {
     exportGrain = new Image();
     exportGrain.src = "assets/work-grain.png";
-    document.querySelector("#technique-replay").addEventListener("click", replayGrowth);
+    for (const name of ["rule", "clip"]) {
+      const audio = new Audio(`assets/audio/work-a/${name}.wav`);
+      audio.preload = "auto";
+      audio.volume = 0.8;
+      cues.set(name, audio);
+    }
+    artworkCanvas.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch") return;
+      const bounds = artworkCanvas.getBoundingClientRect();
+      pointer.x = (event.clientX - bounds.left) * width / bounds.width;
+      pointer.y = (event.clientY - bounds.top) * height / bounds.height;
+      pointer.inside = true;
+    });
+    const clearHover = () => { pointer.inside = false; };
+    artworkCanvas.addEventListener("pointerleave", clearHover);
+    artworkCanvas.addEventListener("pointercancel", clearHover);
+    window.addEventListener("blur", clearHover);
+    window.addEventListener("pagehide", stopCues);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopCues();
+    });
+    document.addEventListener("duality:sound-toggle", () => {
+      if (workSoundEnabled()) replayGrowth();
+      else stopCues();
+    });
+    document.querySelector("#technique-replay").addEventListener("click", newArtwork);
     document.querySelector("#technique-save").addEventListener("click", savePlate);
     document.querySelector("#technique-controls").hidden = false;
   }
@@ -146,8 +178,9 @@ function generateSystem() {
   generateFrame();
   fitFrame();
   generateOrganism();
+  hoverAmt.clear();
   if (isPreview) {
-    previewTime = Math.max(T_ARTWORK, ...tendrils.map(tendril => tendril.birth + T_MORPH));
+    previewTime = Math.max(T_ARTWORK, ...tendrils.map(tendril => tendril.birth + T_RIPPLE2 + T_MORPH));
   }
   renderPlate();
   buildClipLayers();
@@ -535,23 +568,38 @@ function drawOrganism(t) {
   sh.fillStyle = "#fff";
   let any = false, fade = 1;
   for (let o of tendrils) {
-    let grow;
     if (reducedMotion) {
       // still state: full size, short opacity only, no stagger, no breathing
       let p = constrain((t - tendrils[0].birth) / T_REDUCED, 0, 1);
       if (p <= 0) continue;
-      grow = 1; fade = p;
-    } else {
-      // structural change: 960 ms, ease-standard, no overshoot
-      grow = ease((t - o.birth) / T_MORPH, EASE_STANDARD);
-      if (grow <= 0) continue;
-    }
+      fade = p;
+    } else if (t < o.birth) continue;
     // breathing = geometry noise: 0.12 units/s, 3 px idle amplitude
     let amp = reducedMotion ? 0 : NOISE_IDLE_PX;
-    let r = Math.max(0, o.r * U * grow + amp * grow * (2 * noise(o.ns, t * NOISE_RATE) - 1));
-    for (let [sx, sy] of o.at) {
+    let breath = amp * (2 * noise(o.ns, t * NOISE_RATE) - 1);
+    if (!o.hv || o.hv.length !== o.at.length) o.hv = new Float32Array(o.at.length);
+    for (let k = 0; k < o.at.length; k++) {
+      let [sx, sy] = o.at[k];
+      let grow = 1, wave = 0;
+      if (!reducedMotion) {
+        // 02 CLIP: each copy snaps open from its centre in a fast ripple
+        // from the middle outwards (structural change: 960 ms, ease-standard)
+        let dn = Math.min(1, Math.hypot(sx - CX, sy - CY) / (0.5 * Math.hypot(width, height)));
+        grow = ease((t - o.birth - T_RIPPLE2 * dn) / T_MORPH, EASE_STANDARD);
+        if (grow <= 0) continue;
+        // 03 BALANCE: a slow pulse keeps travelling outwards through the sheet
+        wave = PULSE_PX * Math.sin(TWO_PI * (t / PULSE_PERIOD - dn * 1.5));
+      }
+      let r = Math.max(0, grow * (o.r * U + breath + wave));
+      // hover: a copy near the cursor swells a little (soft falloff, eased)
+      let target = 0;
+      if (pointer.inside && !reducedMotion) {
+        let d = Math.hypot(pointer.x - sx, pointer.y - sy) / Math.max(1, o.r * U * 2.2);
+        target = Math.exp(-d * d);
+      }
+      o.hv[k] += (target - o.hv[k]) * HOVER_SMOOTH;
       sh.beginPath();
-      sh.arc(sx, sy, r, 0, TWO_PI);
+      sh.arc(sx, sy, r * (1 + HOVER_SWELL * o.hv[k]), 0, TWO_PI);
       sh.fill();
       any = true;
     }
@@ -586,30 +634,121 @@ function draw() {
 
   background(BG);
 
-  // the grey spheres fill in from the centre: one clip reveal, 720 ms,
-  // ease-enter, no start delay (reduced motion: 120 ms opacity, no mask)
-  let rv = isPreview ? 1 : reducedMotion ? constrain(t / T_REDUCED, 0, 1)
-                                       : ease(t / T_ARTWORK, EASE_ENTER);
+  const rv = isPreview ? 1 : reducedMotion ? constrain(t / T_REDUCED, 0, 1)
+                                            : constrain(t / (T_RIPPLE + T_ARTWORK), 0, 1);
   if (rv >= 1) image(plate, 0, 0, width, height);
-  else if (rv > 0) {
-    let ctx = drawingContext;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(CX, CY, reducedMotion ? Math.hypot(width, height) : rv * Math.hypot(width, height), 0, TWO_PI);
-    ctx.clip();
-    ctx.globalAlpha = rv;
+  else if (reducedMotion) {
+    drawingContext.save();
+    drawingContext.globalAlpha = rv;
     image(plate, 0, 0, width, height);
-    ctx.restore();
-  }
+    drawingContext.restore();
+  } else bloomSpheres(t);
 
+  if (!isPreview) drawHover(rv);
   drawOrganism(t);
+
+  if (!isPreview) {
+    playWorkCue("rule");
+    if (tendrils.length && t >= tendrils[0].birth) playWorkCue("clip");
+  }
 }
 
-// INTERACTION ------------------------------------------------------------
-// A new artwork only appears when the page is reloaded.
+/* Ripple reveal (Claude, 2026): every technical sphere opens from its own
+   centre, clipped to a growing disc, fading in as it grows. Its start
+   is delayed by its distance from the centre, so the rule spreads across
+   the sheet like a ripple, in step with sound/circle 1.wav (2.4 s). */
+function rippleDelay(sx, sy) {
+  return T_RIPPLE * Math.min(1, Math.hypot(sx - CX, sy - CY) / (0.5 * Math.hypot(width, height)));
+}
+function bloomSpheres(t) {
+  let ctx = drawingContext, src = plate.elt;
+  let dpr = src.width / width;                 // plate canvas may be scaled
+  for (let c of circles) {
+    let cx = CX + c.x * U, cy = CY + c.y * U, R = c.r * U;
+    let p = ease((t - rippleDelay(cx, cy)) / T_ARTWORK, EASE_ENTER);
+    if (p <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p * 1.6);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * p + 1, 0, TWO_PI);
+    ctx.clip();
+    let x0 = Math.max(0, Math.floor(cx - R - 2)), y0 = Math.max(0, Math.floor(cy - R - 2));
+    let x1 = Math.min(width, Math.ceil(cx + R + 2)), y1 = Math.min(height, Math.ceil(cy + R + 2));
+    if (x1 > x0 && y1 > y0) {
+      ctx.drawImage(src, x0 * dpr, y0 * dpr, (x1 - x0) * dpr, (y1 - y0) * dpr, x0, y0, x1 - x0, y1 - y0);
+    }
+    ctx.restore();
+  }
+}
+
+/* Hover (Claude, 2026): the topmost technical sphere under the cursor
+   lifts gently into the light — a soft glow from its own light side,
+   eased in and out, so the plate answers without breaking the rule. */
+function drawHover(rv) {
+  let top = -1;
+  if (pointer.inside && rv >= 1) {
+    for (let i = circles.length - 1; i >= 0; i--) {
+      let c = circles[i];
+      if (Math.hypot(pointer.x - (CX + c.x * U), pointer.y - (CY + c.y * U)) < c.r * U) { top = i; break; }
+    }
+  }
+  if (top >= 0 && !hoverAmt.has(top)) hoverAmt.set(top, 0);
+
+  let ctx = drawingContext;
+  for (let [i, h] of hoverAmt) {
+    h += ((i === top ? 1 : 0) - h) * HOVER_SMOOTH;
+    if (h < 0.005 && i !== top) { hoverAmt.delete(i); continue; }
+    hoverAmt.set(i, h);
+
+    let c = circles[i];
+    if (!c) continue;
+    let cx = CX + c.x * U, cy = CY + c.y * U, R = c.r * U;
+    let lx = c.radial ? cx : cx + c.L[0] * R * 0.45;
+    let ly = c.radial ? cy : cy + c.L[1] * R * 0.45;
+    let g = ctx.createRadialGradient(lx, ly, 0, lx, ly, R * 1.4);
+    g.addColorStop(0, `rgba(255,255,255,${HOVER_LIFT * h})`);
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TWO_PI);
+    ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    ctx.restore();
+  }
+}
+
+function workSoundEnabled() {
+  return !document.hidden &&
+    document.querySelector(".bgm-toggle")?.getAttribute("aria-pressed") === "true";
+}
+
+function playWorkCue(name) {
+  if (playedCues.has(name)) return;
+  playedCues.add(name);
+  if (workSoundEnabled()) cues.get(name).play().catch(() => {});
+}
+
+function stopCues() {
+  for (const cue of cues.values()) {
+    cue.pause();
+    cue.currentTime = 0;
+  }
+}
 
 function replayGrowth() {
   startMs = activeMs;
+  if (isPreview) return;
+  stopCues();
+  playedCues.clear();
+  playWorkCue("rule");
+}
+
+function newArtwork() {
+  SEED = Math.floor(Math.random() * 1e9);
+  generateSystem();
+  replayGrowth();
 }
 
 function savePlate() {
@@ -640,7 +779,7 @@ function keyPressed(event) {
   if (isPreview || event.metaKey || event.ctrlKey || event.altKey ||
       event.repeat || event.target.closest("a, button")) return;
   if (key === " ") {
-    replayGrowth();
+    newArtwork();
     return false;
   }
   if (key.toLowerCase() === "s") savePlate();
