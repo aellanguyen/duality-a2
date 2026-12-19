@@ -586,3 +586,50 @@ p { max-width: 35ch; margin: 0 0 24px; font-size: clamp(1rem, 1.16vw, 1.375rem);
   position: fixed;
   z-index: 2;
 }
+
+.opening-limit {
+  position: absolute;
+  bottom: 3%;
+  margin: 0;
+  max-width: 90%;
+  text-align: center;
+  font: italic clamp(1rem, min(2vw, 5svh), 2rem)/1.15 var(--font-serif);
+  opacity: var(--limit-opacity, 0);
+  pointer-events: none;
+}
+.contradiction-card .create-cta { font-size: clamp(1rem, min(4.3vw, 6svh), 4rem); }
+.work h3 small {
+  display: block;
+  margin-bottom: .45em;
+  color: var(--du-text-secondary);
+  font: 500 clamp(.875rem, 1.2vw, 1.25rem)/1.2 var(--font-sans);
+}
+.work p { max-width: 48ch; margin-bottom: 12px; }
+.work-hint {
+  position: fixed;
+  z-index: 2;
+  top: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 52ch;
+  text-align: center;
+  color: var(--du-text-secondary);
+  font-size: .875rem;
+  pointer-events: none;
+  text-shadow: 0 1px 3px var(--du-bg);
+}
+.technique-thumbnail .work-hint { display: none; }
+.closing-action p { font-size: clamp(2rem, 6vw, 9rem); }
+.closing-action div, #resources > p { max-width: 60ch; margin: 1rem 0; }
+.closing-cta { font-size: clamp(1.25rem, 5vw, 6rem); }
+#resources small { color: var(--du-text-secondary); }
+@media (prefers-reduced-motion: reduce) {
+  .opening-limit { position: static; opacity: 1; }
+}
+@media (max-width: 360px) {
+  .resistance-controls a, .resistance-controls button {
+    padding-inline: 5px;
+    font-size: .8rem;
+  }
+}

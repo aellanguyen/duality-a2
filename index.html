@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Duality is an exhibition wireframe about creative tensions and change.">
+<meta name="description" content="Duality is an interactive art experience about young creatives, AI and uncertainty about work.">
 <title>Duality</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,9 +19,10 @@
   <a class="brand" href="#progress">Duality</a>
   <nav aria-label="Main navigation">
     <a href="#progress" aria-current="location">Introduction</a>
-    <a href="#contradiction">Contradiction</a>
+
     <a href="#explore">Explore</a>
-    <a href="#transformation">Closing Reflection</a>
+    <a href="#transformation">Reflection</a>
+    <a href="#resources">Resources</a>
   </nav>
 </header>
 <main>
@@ -32,16 +33,16 @@
         <h1 id="title">Duality</h1>
       </div>
       <figure class="intro-quote">
-        <blockquote cite="https://en.mouseia.org/texts/daodejing/chapter-11">Thirty spokes converge on one hub; the cart’s use lies in the emptiness at its center.</blockquote>
-        <figcaption><cite>Tao Te Ching</cite>, chapter 11 · Mouseia translation</figcaption>
+        <blockquote>We create tools to move forward.</blockquote>
       </figure>
       <canvas class="opening-animation" role="img" aria-label="A hand forms a wheel around a hollow hub. The wheel rolls off the hand and lands before it becomes a panopticon. A surveillance beam sweeps around its center."></canvas>
+      <p class="opening-limit">But the tools we create can also limit us.</p>
       <div class="contradiction-card">
-        <a class="create-cta" href="#explore" aria-label="Create Now"><span class="cta-dot" aria-hidden="true">CREATE</span> <span aria-hidden="true">NOW</span></a>
-        <h2>Work with change, not against it.</h2>
         <div class="abstract-copy">
-          <p>DUALITY explores the tension between the pressure to keep striving and the uncertainty of finding work. Drawing on <em>Tang Ping</em> and the Daoist principle of <em>Wu Wei</em>, it asks what becomes possible when we stop forcing progress. Across three generative artworks, balance emerges as opposing forces respond to and reshape one another.</p>
+          <p>As AI changes the way we work and create, the future can feel uncertain.</p>
         </div>
+        <h2>How do we move forward without losing what makes us human?</h2>
+        <a class="create-cta" href="#explore"><span class="cta-dot">EXPLORE</span> THE WORKS</a>
       </div>
       <p class="scroll-cue" aria-hidden="true">Scroll to reveal</p>
     </div>
@@ -56,34 +57,34 @@
       </div>
       <div class="work-viewport" tabindex="0" aria-label="Artwork slider. Scroll horizontally or use the arrow keys.">
       <div class="work-track">
-          <article class="work" id="media-a" aria-labelledby="theme-a">
-            <div class="technique-preview-stage">
-              <div class="technique-preview">
-                <iframe src="work-a.html?preview" title="Kunstformen preview" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
-                <a class="work-object" href="work-a.html" aria-label="Open Technique and Creativity"></a>
-              </div>
-            </div>
-            <h3 id="theme-a">Technique ↔ Creativity</h3>
-            <p>How technical constraints and creative decisions shape each other.</p>
-            <a href="work-a.html">Open work</a>
+          <article class="work" id="media-c" aria-labelledby="theme-c">
+            <a class="work-object creation-preview" href="work-c.html" aria-label="Open Echo of Erasure">
+              <span class="creation-thumb work-grain" aria-hidden="true"></span>
+            </a>
+            <h3 id="theme-c"><small>Act I · Echo of Erasure</small>Creation ↔ Displacement</h3>
+            <p>New technologies create possibilities, but they can also replace what came before.</p>
+            <a href="work-c.html" aria-label="Open Echo of Erasure">Open work</a>
           </article>
           <article class="work" id="media-b" aria-labelledby="theme-b">
-            <a class="work-object resistance-preview" href="work-b.html" aria-label="Open Resistance and Adaptation">
+            <a class="work-object resistance-preview" href="work-b.html" aria-label="Open Inertia">
               <span class="resistance-preview-art work-grain" aria-hidden="true">
                 <canvas data-resistance width="640" height="640" aria-hidden="true"></canvas>
               </span>
             </a>
-            <h3 id="theme-b">Resistance ↔ Adaptation</h3>
-            <p>The tension between resisting change and adapting to it.</p>
-            <a href="work-b.html">Open work</a>
+            <h3 id="theme-b"><small>Act II · Inertia</small>Resistance ↔ Adaptation</h3>
+            <p>We cannot control every change, but we can choose how we respond.</p>
+            <a href="work-b.html" aria-label="Open Inertia">Open work</a>
           </article>
-          <article class="work" id="media-c" aria-labelledby="theme-c">
-            <a class="work-object creation-preview" href="work-c.html" aria-label="Open Creation and Displacement">
-              <span class="creation-thumb work-grain" aria-hidden="true"></span>
-            </a>
-            <h3 id="theme-c">Creation ↔ Displacement</h3>
-            <p>What creation makes possible and what it displaces.</p>
-            <a href="work-c.html">Open work</a>
+          <article class="work" id="media-a" aria-labelledby="theme-a">
+            <div class="technique-preview-stage">
+              <div class="technique-preview">
+                <iframe src="work-a.html?preview" title="Kunstformen preview" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                <a class="work-object" href="work-a.html" aria-label="Open Kunstformen"></a>
+              </div>
+            </div>
+            <h3 id="theme-a"><small>Act III · Kunstformen</small>Technique ↔ Creativity</h3>
+            <p>Technology and human creativity can work together to create something new.</p>
+            <a href="work-a.html" aria-label="Open Kunstformen">Open work</a>
           </article>
       </div>
     </div>
@@ -102,32 +103,51 @@
         <figcaption>Gilbert F. Houngbo <span>— Director-General, ILO</span></figcaption>
       </figure>
     <div class="closing-action">
-      <p>Work <em>with</em> change, not against it.</p>
-      <a class="closing-cta" href="#explore" aria-label="Create Now">
-        <span aria-hidden="true">CREATE</span><em aria-hidden="true">now</em>
-      </a>
+      <p>Work <em>with</em> change.<br>Not against it.</p>
+      <div>Explore what AI can and cannot do. Decide how it fits into your creative practice.</div>
+      <a class="closing-cta" href="#resources"><span>EXPLORE</span> <em>AI TOOLS</em></a>
     </div>
+  </section>
+  <section id="resources" class="frame project-info" aria-labelledby="resources-title">
+    <h2 id="resources-title">Explore the possibilities.</h2>
+    <p>Discover different AI tools, understand their capabilities and limitations, and decide how they might support your creative practice.</p>
+    <div class="project-context">
+      <div>
+        <h3>Writing &amp; Ideation</h3>
+        <p>Ask for three ways to start a story. Which ideas feel familiar? Rewrite one in your own voice.</p>
+      </div>
+      <div>
+        <h3>Visual Exploration</h3>
+        <p>Describe the same scene from two viewpoints. What changes in the images? What details did the tool miss?</p>
+      </div>
+      <div>
+        <h3>Creative Coding</h3>
+        <p>Ask for a sketch that reacts to movement. Predict what each line does, then change one value and test it.</p>
+      </div>
+    </div>
+    <small>Development placeholders · Educational resource links await team approval.</small>
   </section>
   <section id="way" class="frame way project-info" aria-labelledby="project-title">
     <h2 id="project-title">About the project</h2>
     <div class="project-context">
       <div>
-        <h3>Unemployment and opportunity</h3>
-        <p>For young people looking for work, unemployment can expose how unevenly opportunity is distributed. Houngbo’s human-centred approach connects technological progress with decent wages, worker protections, skills development and social dialogue.</p>
+        <h3>Young creatives</h3>
+        <p>DUALITY is an interactive digital art experience exploring how young creatives respond to technological change and uncertainty about employment.</p>
       </div>
       <div>
-        <h3>Tang Ping and the pressure to keep striving</h3>
-        <p>Unemployment can reflect a lack of opportunity. Tang Ping, or “lying flat,” describes a response to social and economic pressure. Together, they raise a question about agency: when do we keep pushing, and when does stepping back make room for another way forward?</p>
+        <h3>Three artworks</h3>
+        <p>Through three generative artworks, the project examines what technology replaces, how we respond to change, and what becomes possible when technology and human creativity work together.</p>
       </div>
       <div>
-        <h3>Wu Wei and creative balance</h3>
-        <p>The Daoist principle of <em>Wu Wei</em> gives Duality a way to explore that question through action without forcing. Three generative artworks bring technique and creativity, resistance and adaptation, and creation and displacement into tension. Balance emerges as these forces respond to and reshape one another.</p>
+        <h3>SDG 8 · Decent Work and Economic Growth</h3>
+        <p>In relation to SDG 8, DUALITY encourages informed exploration of emerging technologies while recognising the importance of human agency and meaningful work.</p>
       </div>
     </div>
     <details class="project-references">
       <summary>References</summary>
       <ul>
         <li><a href="https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director">Gilbert F. Houngbo’s opening address at the 114th International Labour Conference</a></li>
+        <li><a href="https://en.mouseia.org/texts/daodejing/chapter-11">Tao Te Ching, chapter 11 · Mouseia translation</a> · Background research on Wu Wei and Tang Ping informed the interaction design.</li>
       </ul>
     </details>
   </section>
@@ -397,6 +417,8 @@ function createOpeningAnimation(canvas) {
     const releaseAngle = Math.hypot(rollDistance, descent) / heldRadius;
     const spin = rollingAngle + (turn - releaseAngle) * ease(0.56, 0.83, p);
     const assembly = ease(0.63, 0.83, p);
+    const caption = assembly === 1 && panopticon.image.naturalWidth ? clampProgress((p - 0.83) / 0.04) * (1 - expansion) : 0;
+    canvas.parentElement.style.setProperty('--limit-opacity', caption);
 
     const groundOpacity = ease(0.44, 0.53, p) * (1 - reframe);
     if (groundOpacity > 0) {
