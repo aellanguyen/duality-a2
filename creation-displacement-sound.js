@@ -55,9 +55,24 @@
 
   let useHtmlFallback = window.location.protocol === "file:";
   let ctx = null;
+  let masterGain = null;
   const buffers = {};
   let preloadPromise = null;
   let unlocked = false;
+
+  function isSiteAudioEnabled() {
+    const toggle = document.querySelector(".bgm-toggle");
+    return !toggle || toggle.getAttribute("aria-pressed") === "true";
+  }
+
+  function syncMasterGain(fadeSec = 0.12) {
+    if (!ctx || !masterGain) return;
+    const target = isSiteAudioEnabled() ? 1.0 : 0.0001;
+    const now = ctx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+    masterGain.gain.linearRampToValueAtTime(target, now + fadeSec);
+  }
 
   let lastPullMs = 0;
   let lastPatternMs = 0;
@@ -184,6 +199,9 @@
         return null;
       }
       ctx = new AC();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = isSiteAudioEnabled() ? 1.0 : 0.0001;
+      masterGain.connect(ctx.destination);
     }
     return ctx;
   }
@@ -207,7 +225,7 @@
   }
 
   function playOneShot(key, { volume = 1.0, rate = 1.0, allowBeforeGesture = false } = {}) {
-    if ((!unlocked && !allowBeforeGesture) || document.hidden) return;
+    if (!isSiteAudioEnabled() || (!unlocked && !allowBeforeGesture) || document.hidden) return;
 
     const finalVol = clamp(volume * SFX_VOLUME, 0.0, 1.0);
     const finalRate = clamp(rate, 0.70, 1.40);
@@ -225,7 +243,7 @@
 
     const ac = ensureWebAudio();
     const buf = buffers[key];
-    if (!ac || !buf) return;
+    if (!ac || !buf || !masterGain) return;
     if (ac.state === "suspended") {
       ac.resume().catch(() => {});
       if (!unlocked) return;
@@ -238,7 +256,7 @@
     const g = ac.createGain();
     g.gain.value = finalVol;
     src.connect(g);
-    g.connect(ac.destination);
+    g.connect(masterGain);
     src.start(0);
   }
 
@@ -262,8 +280,21 @@
   }
   window.addEventListener("pointerdown", onFirstGesture, true);
   window.addEventListener("keydown", onFirstGesture, true);
+  document.addEventListener("duality:sound-toggle", () => {
+    if (isSiteAudioEnabled()) unlock();
+    syncMasterGain(0.14);
+  });
+  document.addEventListener("duality:page-exit", () => {
+    if (ctx && masterGain) {
+      const now = ctx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+      masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.24);
+    }
+  });
   window.addEventListener("DOMContentLoaded", () => {
     if (!useHtmlFallback) preloadBuffers();
+    if (isSiteAudioEnabled()) unlock();
   });
 
   window.Exp3Sound = {
