@@ -1564,7 +1564,7 @@ function setup() {
 
   currentDpr = computeTargetDpr();
   pixelDensity(currentDpr);
-  frameRate(60);
+  frameRate(30); // COMM2754 A2 Technical Spec: 30 FPS
   ortho(-width / 2, width / 2, -height / 2, height / 2, -1000, 1000);
   updateDesignScale();
 
@@ -1941,9 +1941,15 @@ function regeneratePattern() {
   stage = createGenerativeStage(activeElapsedMs);
 }
 
+function toggleFullscreenView() {
+  fullscreen(!fullscreen());
+}
+
 function keyPressed(event) {
   if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-  if (key.toLowerCase() === "r") regeneratePattern();
+  let k = key.toLowerCase();
+  if (k === "r") regeneratePattern();
+  else if (k === "f") toggleFullscreenView();
 }
 
 function windowResized() {
