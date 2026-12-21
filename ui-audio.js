@@ -3,7 +3,7 @@
 
   const CUE_GAINS = {
     "sound-toggle": 0.62,
-    "nav-click": 0.50,
+    "nav-click": 0.34,
     "work-hover": 0.52,
     "intro-scroll": 0.64,
     "create-now": 0.72,
@@ -46,7 +46,7 @@
     if (loading.has(name)) return loading.get(name);
     const ac = ensureContext();
     if (!ac) return null;
-    const p = fetch(`assets/audio/ui/${name}.wav`)
+    const p = fetch(`assets/audio/ui/${name}.wav?v=navA2`)
       .then((r) => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.arrayBuffer();
@@ -70,7 +70,7 @@
     let pool = htmlPools.get(name);
     if (!pool) {
       pool = Array.from({ length: 3 }, () => {
-        const a = new Audio(`assets/audio/ui/${name}.wav`);
+        const a = new Audio(`assets/audio/ui/${name}.wav?v=navA2`);
         a.preload = "auto";
         a.preservesPitch = false;
         return a;
@@ -94,15 +94,18 @@
     if (name !== "sound-toggle" && !isSoundOn()) return false;
 
     const now = performance.now();
-    const cooldown = name === "work-hover" ? 110 : 65;
+    const cooldown = name === "work-hover" ? 110 : name === "nav-click" ? 95 : 65;
     if (now - (lastPlayed.get(name) || 0) < cooldown) return false;
     lastPlayed.set(name, now);
 
-    const gainVal = CUE_GAINS[name] ?? 0.62;
+    const baseGain = CUE_GAINS[name] ?? 0.62;
+    const gainVal = name === "nav-click" ? baseGain * (0.88 + Math.random() * 0.14) : baseGain;
     const rate =
-      name === "nav-click" || name === "work-hover"
-        ? 0.97 + Math.random() * 0.06
-        : 1.0;
+      name === "nav-click"
+        ? 0.95 + Math.random() * 0.10
+        : name === "work-hover"
+          ? 0.97 + Math.random() * 0.06
+          : 1.0;
 
     if (useFallback) {
       triggerDuck(name);
