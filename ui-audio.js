@@ -1,3 +1,15 @@
+/**
+ * DUALITY — Web Audio UI Micro-Interaction Sound Controller
+ * Author & Sound Designer: Doan Nguyen Ngoc Khanh (s4135658) — Group HelloWorld.
+ *   Recorded and designed 100% original foley UI cues (sound-toggle, soft Spine Air nav-click,
+ *   work-hover, intro-scroll, create-now, quote-reveal, closing-cta) and calibrated the gain
+ *   hierarchy and crossmodal audio-visual mappings.
+ * AI-Generated Code Citation:
+ *   Web Audio API polyphonic cue player, anti-spam cooldown, organic pitch/gain variation,
+ *   and BGM auto-ducking trigger co-developed with Google Gemini (2026) and edited/tuned by
+ *   the author.
+ * License: GNU General Public License v3.0 (GPL-3.0). Uses standard browser Web Audio API.
+ */
 (() => {
   if (document.documentElement.classList.contains("technique-thumbnail")) return;
 

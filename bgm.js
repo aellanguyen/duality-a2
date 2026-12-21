@@ -1,3 +1,20 @@
+/**
+ * DUALITY — Adaptive 3-Zone Web Audio Soundscape & Continuous-Ambient Work Overlay
+ * Author & Sound Designer: Doan Nguyen Ngoc Khanh (s4135658) — Group HelloWorld.
+ *   Recorded, edited, and mixed 100% original foley/acoustic stems (Spine Air, BG1 Panopticon,
+ *   Intro-to-Explore Transition, BG2 Greyzone -20dB, BG3 Harmony) and directed the scroll-driven
+ *   emotional sound map and continuous-ambient transitions.
+ * Group Framework Citation:
+ *   Overlay transition timing and easing curves (cubic-bezier(0.22, 1, 0.36, 1)) and
+ *   prefers-reduced-motion rules follow "DUALITY — Animation & Visual Framework v1.0"
+ *   (Group HelloWorld: Hoang Minh Y Nguyen - s4087494, To Pham Chau Bao - s3891976,
+ *   Doan Nguyen Ngoc Khanh - s4135658, 11 Dec 2026; see DUALITY_Animation_Framework_v1.md).
+ * AI-Generated Code Citation:
+ *   Web Audio API multi-stem crossfade scheduler, scroll-zone gain mapper, auto-ducking bus,
+ *   and seamless embedded work overlay controller co-developed with Google Gemini (2026) and
+ *   iteratively refined/tested by the author.
+ * License: GNU General Public License v3.0 (GPL-3.0). Uses standard browser Web Audio API.
+ */
 (() => {
   if (document.documentElement.classList.contains("technique-thumbnail")) return;
 

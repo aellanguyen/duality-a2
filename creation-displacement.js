@@ -29,6 +29,28 @@
 //     circular cutout carving, Point[] smoothed hand traces, 20-frame Moving
 //     Average (processArray/sum/mean), filter/map/forEach/buildArray/pick,
 //     Golden-Ratio stochastic sampling, % periodic pulses along traces.
+//
+//   AUTHORSHIP, AI-GENERATED CODE CITATION & LICENSE (COMM2754):
+//     Original Concept, Art Direction, Visual Assets & Interaction Design:
+//       Doan Nguyen Ngoc Khanh (s4135658) — designed all 14 vector Figma Orbs,
+//       the Creation ↔ Displacement metaphor (Wu Wei / SDG 8), and interactive
+//       carving/synthesis choreography.
+//     Group Framework Citation (Team Collaboration):
+//       Shared motion timing, easing curves, tonal palette (#080808-#D6D6D6),
+//       noise seed (2026), and visual restraint tokens follow "DUALITY —
+//       Animation & Visual Framework v1.0" (Group HelloWorld: Hoang Minh Y
+//       Nguyen - s4087494, To Pham Chau Bao - s3891976, Doan Nguyen Ngoc Khanh
+//       - s4135658, updated 11 Dec 2026; see DUALITY_Animation_Framework_v1.md).
+//     AI-Generated Code Citation:
+//       GLSL fragment shaders (VOID_FRAG, ORB_FRAG), WebGL framebuffer cutout
+//       pipeline, spring-damped input controller, and Golden-Ratio procedural
+//       stage layout were co-developed with Google Gemini (2026) and edited,
+//       tested, and tuned by the author (30 FPS timing, fullscreen controls,
+//       exclusion blend composition, and sound cue hooks).
+//     Open-Source Libraries & License:
+//       Uses p5.js (https://p5js.org, LGPL-2.1).
+//       This program is released under the GNU General Public License v3.0
+//       (GPL-3.0); see the LICENSE file in the submission code directory.
 // ============================================================================
 
 const DU = {
@@ -104,7 +126,12 @@ function updateDesignScale() {
 }
 
 // ----------------------------------------------------------------------------
-// Framework Math & Functional Helpers (12-week-p5js + Framework Section 12)
+/* 1. Framework Math & Functional Helpers (12-week-p5js + Framework Section 12)
+   Original Code & Art Direction (Khanh Doan - s4135658): All creative direction, visual/motion
+   tokens (DU palette #080808-#D6D6D6, timing, rhythm), and taught functional helpers
+   (clampRange, randRange, pick, buildArray, processArray, sum, mean) written by the author.
+   AI-Generated Code Citation: Advanced numerical cubic-bezier easing solver (solveCubicBezier)
+   generated with Google Gemini (2026) to match exact CSS easing curves in JS. */
 // ----------------------------------------------------------------------------
 function clampRange(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
@@ -199,7 +226,10 @@ function organicOffset(xCssPx, yCssPx, activeSec, amplitudePx, sceneOffset = 200
 }
 
 // ----------------------------------------------------------------------------
-// Point Class & Smoothed Trace Helpers (Dr. Renick Week 06 + Moving Average)
+/* 2. Point Class & Smoothed Trace Helpers (COMM2754 Taught Techniques)
+   Original Code (Khanh Doan - s4135658): Written by the author applying taught p5.js
+   techniques: Point OOP class, array map/filter operations, Moving Average trace smoothing,
+   and periodic modulo (%) pulse spacing along displaced hand traces. */
 // ----------------------------------------------------------------------------
 class Point {
   constructor(x, y) {
@@ -290,9 +320,13 @@ function clampToSafeNorm(nx, ny, radiusRatio) {
 }
 
 // ----------------------------------------------------------------------------
-// FIGMA ASSET ENGINE:
-// 1. Generative Monolith Collage (Mode 1) built dynamically from ALL 11 Figma Orbs
-// 2. Real Circular Cutout Carving via img.get() (Dr. Renick p5js-photos!)
+/* 3. Figma Asset Engine & Real Circular Cutout Carving
+   Original Art Direction, Assets & Taught p5.js Code (Khanh Doan - s4135658): All 14 monochrome
+   Figma Orb assets were designed and exported by the author. Author directed the generative
+   monolith collage concept and applied taught loadImage(), createGraphics(), array shuffling,
+   and img.get() circular cutout carving to express Creation vs. Displacement.
+   AI-Generated Code Citation: Analytic vector orb descriptors and procedural multi-layer
+   packing math generated with Google Gemini (2026), tuned by the author for visual balance. */
 // ----------------------------------------------------------------------------
 let orbDeck = [];
 
@@ -583,7 +617,12 @@ function buildGenerativeMonolithLayers() {
 }
 
 // ----------------------------------------------------------------------------
-// Framework Input Controller (Section 6 + Dr. Renick 20-frame Moving Average)
+/* 4. Framework Input Controller
+   Original Direction & Taught Techniques (Khanh Doan - s4135658): Author defined pointer
+   responsiveness, parallax motion budget (<= 32 CSS px), and applied the taught 20-frame
+   Moving Average (sum/mean) for smooth pointer speed sampling.
+   AI-Generated Code Citation: Advanced exponential time-constant (tau) spring-damping filter
+   and normalized velocity decay math generated with Google Gemini (2026). */
 // ----------------------------------------------------------------------------
 class FrameworkInputController {
   constructor() {
@@ -712,7 +751,9 @@ class FrameworkInputController {
 }
 
 // ----------------------------------------------------------------------------
-// Background Drift Dots (8 px/s idle, 12 px/s tension, 0 reduced-motion)
+/* 5. Background Ambient Drift Particles
+   Original Code & Art Direction (Khanh Doan - s4135658): Written by the author using taught
+   OOP class structure, Perlin noise(), and shared DUALITY drift speed tokens (8-12 px/s). */
 // ----------------------------------------------------------------------------
 class AmbientDriftDot {
   constructor() {
@@ -759,8 +800,12 @@ function drawBatchedDots(dots, bgOff, lum, alpha) {
 }
 
 // ----------------------------------------------------------------------------
-// CarvedPiece: Pull Out = DISPLACEMENT (Empty Void + Cutout)
-//              Bring Near Another Piece/Void = CREATION (Return Pulse + Bloom!)
+/* 6. CarvedPiece — Displacement & Creation State Machine
+   Original Concept, Creative Decisions & Taught OOP Code (Khanh Doan - s4135658): Author
+   directed the complete Wu Wei / SDG 8 visual metaphor (pulling out = Displacement void;
+   bringing slices together = Creation synthesis bloom) and authored the piece state structure.
+   AI-Generated Code Citation: Advanced multi-phase easing choreography and dual-target
+   proximity synthesis math co-developed with Google Gemini (2026) and tuned by the author. */
 // ----------------------------------------------------------------------------
 let nextPieceId = 1;
 
@@ -975,7 +1020,12 @@ class CarvedPiece {
 }
 
 // ----------------------------------------------------------------------------
-// PURE-ASCII ANALYTIC GLSL SHADERS (Resolution-Independent AA at ANY zoom!)
+/* 7. Analytic GLSL Shaders (Advanced WebGL Rendering)
+   Original Art Direction & Decisions (Khanh Doan - s4135658): Author decided on resolution-
+   independent anti-aliased sphere shading and crisp monochrome gradient stops (zero aliasing).
+   AI-Generated Code Citation: Advanced GLSL vertex/fragment shaders (VOID_VERT, VOID_FRAG,
+   ORB_FRAG) generated with Google Gemini (2026), with feathering and tonal stops edited by
+   the author. */
 // ----------------------------------------------------------------------------
 const VOID_VERT = `
 precision highp float;
@@ -1080,7 +1130,11 @@ void main() {
 `;
 
 // ----------------------------------------------------------------------------
-// Low-Level WebGL Drawing Helpers (Infinite-Res Analytic Orbs & Clipped Voids)
+/* 8. Low-Level WebGL Framebuffer & Exclusion Compositing (Advanced WebGL)
+   Original Art Direction & Decisions (Khanh Doan - s4135658): Author directed the EXCLUSION
+   blend-mode optical inversion and circular monolith clipping mask to match the group style guide.
+   AI-Generated Code Citation: Advanced WebGL createFramebuffer() offscreen compositing and
+   shader uniform binding routines generated with Google Gemini (2026) and tuned by the author. */
 // ----------------------------------------------------------------------------
 let voidShader = null;
 let orbShader = null;
@@ -1243,7 +1297,10 @@ function drawVoidDisc(px, py, radius, alpha01, offsetX = 0, offsetY = 0, monoRad
 }
 
 // ----------------------------------------------------------------------------
-// Generative Stage Builder (Uses ALL 14 Figma Assets)
+/* 9. Generative Stage Builder
+   Original Code & Creative Direction (Khanh Doan - s4135658): Author directed the generative
+   rules so every reload or [R] press generates a fresh monolith and satellite arrangement,
+   applying taught array generation loops and resource cleanup. */
 // ----------------------------------------------------------------------------
 function disposeStage(oldStage) {
   if (!oldStage) return;
@@ -1527,7 +1584,11 @@ function drawDragPreview(fgOffset, breathScale) {
 }
 
 // ----------------------------------------------------------------------------
-// p5.js v2.3.4 Setup — True 1:1 Native Physical Resolution at ANY Browser Zoom!
+/* 10. Main p5.js Execution Loop (Setup, Draw & Full-Screen 30 FPS Control)
+   Original Code & Layering Architecture (Khanh Doan - s4135658): Author structured setup(),
+   draw(), windowResized(), 30 FPS frameRate(), and 1920x1080 full-screen rendering order.
+   AI-Generated Code Citation: Advanced HiDPI dynamic zoom sync (computeTargetDpr,
+   syncPixelDensity) and tab-visibility delta-time pause guard generated with Google Gemini (2026). */
 // ----------------------------------------------------------------------------
 document.addEventListener("visibilitychange", () => {
   isTabHidden = document.hidden;
@@ -1735,9 +1796,11 @@ function draw() {
 }
 
 // ----------------------------------------------------------------------------
-// Pointer & Keyboard Interaction — Hướng 3:
-//   - Drag out from Monolith = DISPLACEMENT (carve real void + cutout)
-//   - Drag any Satellite near another Satellite or Empty Void = CREATION!
+/* 11. Pointer, Touch & Keyboard Interaction
+   Original Code & Interaction Design (Khanh Doan - s4135658): Author designed and implemented
+   the taught p5.js interaction events (mousePressed, mouseDragged, mouseReleased, keyPressed
+   for [R] regenerate and [F] fullscreen, doubleClicked) and connected each gesture to custom
+   sound triggers (playPull, playConnect, playNewPattern). */
 // ----------------------------------------------------------------------------
 function screenToNorm(mx, my) {
   return new Point((mx - width * 0.5) / Math.max(1, rScale), (my - height * 0.5) / Math.max(1, rScale));

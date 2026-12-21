@@ -12,6 +12,15 @@
  *   - 3-Note Freshness Memory: prevents repeats and suppresses recent 3-note loops so it never feels stiff
  *   - Gentle Phrase Cadence + Occasional Whisper Harmony: settles softly toward A3/C4/E4 on beat 4,
  *     with an occasional delayed soft harmonic shadow (5th/octave bloom) for human warmth
+ *
+ * Authorship, AI-Generated Code Citation & License (COMM2754):
+ *   - Author & Sound Designer: Doan Nguyen Ngoc Khanh (s4135658) — recorded and designed 100%
+ *     of the original foley/acoustic audio samples (exp3_pull, exp3_new_pattern, exp3_connect_1..7)
+ *     and directed the pentatonic voice-leading, global mute sync, and interaction mapping.
+ *   - AI-Generated Code Citation: Web Audio API buffer loader, Markov melodic-arc scheduler,
+ *     and global .bgm-toggle masterGain sync co-developed with Google Gemini (2026) and edited
+ *     and verified by the author.
+ *   - License: Released under GNU GPL-3.0 (see LICENSE file). Uses standard browser Web Audio API.
  */
 (function initExp3SoundEngine() {
   const SFX_VOLUME = 0.88;

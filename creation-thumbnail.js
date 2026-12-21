@@ -1,3 +1,17 @@
+/**
+ * DUALITY — Creation & Displacement Interactive Thumbnail Preview (Frame 10)
+ * Author & Visual Designer: Doan Nguyen Ngoc Khanh (s4135658) — Group HelloWorld.
+ *   Designed the original 11-ellipse monochrome Figma Frame 10 artwork and hover choreography.
+ * Group Framework Citation:
+ *   Motion tokens, <= 32 CSS px secondary budget, +-2 deg tilt cap, and monochrome palette
+ *   follow "DUALITY — Animation & Visual Framework v1.0" (Group HelloWorld: Hoang Minh Y
+ *   Nguyen - s4087494, To Pham Chau Bao - s3891976, Doan Nguyen Ngoc Khanh - s4135658,
+ *   11 Dec 2026; see DUALITY_Animation_Framework_v1.md).
+ * AI-Generated Code Citation:
+ *   Canvas2D angular/radial gradient renderer and spring-damped hover parallax loop
+ *   co-developed with Google Gemini (2026) and edited/tuned by the author.
+ * License: GNU General Public License v3.0 (GPL-3.0).
+ */
 (function attachDualityFrame10() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const DEG = Math.PI / 180;
