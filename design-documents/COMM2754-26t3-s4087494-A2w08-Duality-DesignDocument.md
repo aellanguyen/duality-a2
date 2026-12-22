@@ -127,7 +127,7 @@ The narrative progresses from awareness to adaptation and finally to creative ag
 
 ![Current local exhibition showing Act III, Kunstformen](images/a2-kunstformen-current.png)
 
-*Figure 3a. Current local exhibition at 1920 × 1080. Act III shows the embedded Kunstformen plate, the revised caption and its controls.*
+*Figure 3a. Local exhibition at 1920 × 1080 before the display-font and artwork-loading changes. Act III shows the embedded Kunstformen plate, caption and controls.*
 
 ### 6.3 Revised text used in the A2 website
 
@@ -185,8 +185,6 @@ The three artworks appear in scroll order. Each chapter has a PLAY instruction a
 
 **Inertia**
 
-- Resisting every change can hold us back.
-- Accepting every change can make us lose sight of what matters.
 - PLAY: Move quickly near the form to separate its layers, or press Open form. Pause to let them come together.
 - Embedded controls: New form and Open form / Close form.
 
@@ -230,7 +228,7 @@ A1 experimented with circles, geometry, monochromatic texture and intersections 
 | Background | Near-black #080808; secondary surface #111111 |
 | Primary / secondary text | #E8E8E8 / #AAAAAA; muted lines #666666 |
 | Art | Black, white and tonal grey; controlled radial shading and overlap; fine grain |
-| Typography | Instrument Sans for navigation and interface; Instrument Serif for expressive editorial text; Doto for selected technical details |
+| Typography | Instrument Sans for navigation and interface, and Geist Pixel Square for display text and emphasis. Both fonts are served locally. |
 | Grid | Fluid side gutter: clamp(24px, 5vw, 104px); section spacing: clamp(48px, 6vw, 112px) |
 | Header | 78px reference height; clear navigation to introduction, explore, reflection and resources |
 | Patterns | Progressive opening, three scroll-driven artwork chapters, optional full-screen viewing, closing reflection and a responsive Resources layout |
@@ -389,6 +387,20 @@ I designed the opening to tell the story through a sequence of visual transforma
 
 This visual motif connects the introduction with Inertia. The circular geometry, black-and-white palette, grain and contrasting shades continue throughout the experience. The numbered acts and revised descriptions guide viewers through a linear story while preserving the ability to interact with each work at their own pace.
 
+### 9.3 Final local refinements
+
+I compared Doto, Zen Dots and Press Start 2P before choosing Geist Pixel Square for the display text. In the opening question, the first three lines are set at 85% of the base size so the pixel lettering in “what makes us human?” has more visual weight. On desktop with motion enabled, the supporting sentence at the right fades as the final line appears. Scrolling back restores the sentence.
+
+![Current desktop introduction after the final question line is revealed](images/a2-final-opening-question.png)
+
+*Figure 15a. Introduction in the 23 December local build at 1920 × 1080. Geist Pixel Square highlights the final line after the supporting sentence on the right has faded. Explore the works remains visible below the question.*
+
+The artwork frames load with the page. On desktop, the scroll timeline activates each work as its window opens. Inertia reads speed from pointer events, so quick movements can register between animation frames. I removed its two on-canvas quotes to leave more room for the composition and controls. Kunstformen enters the chapter with a visible plate. Selecting New plate plays the growth animation for the new composition.
+
+![Current desktop exhibition showing Inertia without on-canvas quotes](images/a2-final-inertia.png)
+
+*Figure 15b. Inertia in the 23 December local build at 1920 × 1080. The artwork window shows the form with New form and Open form. The chapter caption and play instructions sit beside the artwork.*
+
 ## 10. Sound Element Concepts (Individual)
 
 ### 10.1 Revision of sounds from Assignment 1
@@ -477,6 +489,8 @@ I wanted this sound to mark the transition from tension back to stillness. It is
 
 ### 10.6 Integration of the sounds into Inertia
 
+The site attempts audible playback when the page opens. If the browser blocks it, the first click or key press on the main page retries playback. The local layout has no dedicated sound button.
+
 The sounds are connected to the same movement values that control the animation. Break plays when the circles begin to separate, Shift becomes louder as they continue moving, and Settle plays as the structure returns to a calmer state. I also adjusted the volume and timing of the cues according to the speed of the user's interaction. This makes the sound a response to the audience rather than a fixed soundtrack.
 
 The three samples were exported as 48 kHz mono WAV files. For the website, Break is the loudest (-13 dBFS peak), Shift is quieter (-17 dBFS) and Settle is the softest (-19 dBFS). This creates a gradual transition from resistance to adaptation while allowing the cues to sit alongside the background audio.
@@ -489,59 +503,34 @@ Developing Inertia helped me reconsider generative art as a relationship between
 
 For the next assignment, I would like to test whether audiences can understand the narrative without further explanation, and whether the final CTA encourages them to explore AI tools critically. I also want to continue refining the relationship between the motion, material and sound of the three artworks so that the experience feels like a unified exhibition rather than three separate projects.
 
-## 12. Submission Structure and Verification
-
-The staging build uses the local workspace snapshot. That workspace lacks Git metadata for comparison with the cited public commit. The 22 December layout integrates the team frontend with three inline interactive chapters and a longer Act III viewing interval. Gallery and control checks for this build were run in desktop and portrait Chrome. Raw visual working files and the separate assessment brief were unavailable locally.
-
-The A2 submission should be one ZIP with top-level directory COMM2754-26t3-s4087494-A2w08-Duality-Compilation and the six required folders.
-
-| Directory | Contents |
-| --- | --- |
-| raw-sound-sources | Three A1 source WAVs, Work B raw cuts, the clean recording project and the Work B editing project |
-| raw-other-media | Original visual working files pending |
-| designed-sounds | Three verified Work B WAV masters at −3 dBFS with OGG companions |
-| edited-media | Final self-created visual media exports |
-| code | Runnable site, local dependencies and assets, README.md, GPL 3.0 license and third-party notices |
-| design-documents | A2 Markdown and easyDesignDoc HTML with the images referenced in the report |
-
-Use the prefix COMM2754-26t3-s4087494-A2w08-Duality- for submitted files outside the code directory, except design-document assets. Use letters, numbers and hyphens. Code paths and artwork assets should be verified after any rename. The reflection is a separate TXT file following the same naming convention.
-
-| Requirement | Status from evidence reviewed |
-| --- | --- |
-| Original animated generative work | Present |
-| Cohesive style guide and revised group content | Documented |
-| Main site and artwork navigation | Desktop and portrait Chrome opened all three inline works via their gallery anchors, checked the Inertia and Kunstformen controls, and navigated from the reflection to Resources with external requests blocked. |
-| p5.js individual work | Staged p5.js instance owns the artwork canvas and animation loop. Seeded static canvas capture matched the original at a 1920 × 1080 viewport. |
-| Full-HD / 30 fps | Chrome checked at 1920 × 1080 and resized to a 390 × 844 portrait viewport. Real-device frame-rate and touch testing pending. |
-| Local-only assets | Original webfonts served locally with OFL notices. No external requests or page errors during the tested walkthrough. |
-| Six original sound elements | Original A1 raw and edited WAVs located in the archive. A2 revisions of those three cues remain unverified. Three separate Work B masters and matching OGGs staged. |
-| Normalized -3 dB sound masters | FFmpeg measured Break (0.801 s), Shift (0.780 s) and Settle (1.380 s) at −3.00 dBFS sample peak, 48 kHz mono 24-bit PCM. Listening review pending. Runtime files retain the original mix. |
-| README and GPL 3.0 | Staged README, GPL v3 text, historical MIT notice and vendor notices. Group release licensing and source attribution require review. |
-| Edited and commented AI-generated code | Review actual author changes and source attribution |
-| Reflection and peer evaluation | Separate submission; authentic feedback needed |
-
 ## Reference List
 
-International Labour Organization (ILO) (2026) 'The future of work will not be determined by technology alone', address by Gilbert F. Houngbo at the 114th International Labour Conference, ILO website, accessed 20 December 2026, [source](https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director). Used for the campaign's human-centred interpretation of technological change.
+BonfireVN (24 May 2025) 'The Giant Sentient Sphere' [video], BonfireVN, YouTube website, accessed 14 November 2026. [https://www.youtube.com/watch?v=E7OzopHFdn0](https://www.youtube.com/watch?v=E7OzopHFdn0)
 
-United Nations (n.d.) 'Goal 8: Decent work and economic growth', Sustainable Development Goals, [https://sdgs.un.org/goals/goal8](https://sdgs.un.org/goals/goal8). Provides the project context and objective.
+Figure 47: BonfireVN (2025) The Giant Sentient Sphere [video screenshot], YouTube website, accessed 14 November 2026. [https://www.youtube.com/watch?v=E7OzopHFdn0](https://www.youtube.com/watch?v=E7OzopHFdn0)
 
-Laozi (n.d.) *Tao Te Ching*, chapter 11, Mouseia translation, [source](https://en.mouseia.org/texts/daodejing/chapter-11). Philosophical and visual origin of the wheel and empty hub; adapted as an original opening animation rather than a literal textual lesson.
+Figure 3: Britannica (2026) Hannah Arendt [photograph], Britannica website, accessed 18 November 2026. [https://www.britannica.com/biography/Hannah-Arendt](https://www.britannica.com/biography/Hannah-Arendt)
 
-Hoang Minh Y Nguyen (2026) *Design-document-A1-COMM2754*, unpublished RMIT design document and project archive. Primary source for earlier conceptual studies, visual and sound experiments and initial lecturer feedback.
+Co-de-iT (n.d.) Tissue (Blender add-on), Co-de-iT website, accessed 9 November 2026. [https://www.co-de-it.com/code/blender-tissue](https://www.co-de-it.com/code/blender-tissue)
 
-HelloWorld (2026) *DUALITY*, project website, [https://aellanguyen.github.io/duality-a2/](https://aellanguyen.github.io/duality-a2/), accessed 20 December 2026. Source for the earlier A2 exhibition screenshots and copy.
+Figure 11: Co-de-iT (n.d.) Tissue (Blender add-on) [image], Co-de-iT website, accessed 9 November 2026. [https://www.co-de-it.com/code/blender-tissue](https://www.co-de-it.com/code/blender-tissue)
 
-HelloWorld (2026) *DUALITY, team exhibition frontend*, [project site](https://joeychupham.github.io/spec-1-website/). Basis for the local build’s inline artwork chapters and scroll transitions.
+Gunnell D, Lopatatzidis A, Dorling D, Wehner H, Southall H and Frankel S (1999) 'Suicide and unemployment in young people: analysis of trends in England and Wales, 1921–1995', British Journal of Psychiatry, 175(3):263–270, doi:10.1192/bjp.175.3.263.
 
-HelloWorld (2026) *duality-a2*, project repository, commits 8534653, 96a0e2b and c23f380c (16–19 December 2026), [https://github.com/aellanguyen/duality-a2](https://github.com/aellanguyen/duality-a2). Source of earlier and revised website text, original A2 code excerpts, animation framework, Work B sound design notes and audio waveforms.
+Healey J (ed) (2015) Youth unemployment, Issues in Society, vol. 387, Spinney Press, Thirroul.
 
-RMIT University (2026) *COMM2754 Assignment 2: Generative and Animated Art and Supporting Webpage*, assessment brief supplied for this report. Defines the deliverables and specifications.
+ILO (International Labour Organization) (2026) “The future of work will not be determined by technology alone,” says ILO Director-General, ILO website, accessed 21 November 2026. [https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director](https://www.ilo.org/resource/news/ilc/ilc114/%E2%80%9C-future-work-will-not-be-determined-technology-alone%E2%80%9D-says-ilo-director)
 
-JSFXR (n.d.) *JSFXR*, [https://sfxr.me/](https://sfxr.me/). A1 synthesis tool, used for original sound experimentation; no sound library sample was presented as original recording.
+Mustafa B, Al-Kasih A and Humaid S (2026) 'Wu Wei (無為) and the digital interface: Daoist principles in user experience design', Journal of Daoist Studies, 19(S7):1394–1401, Journal of Daoist Studies website, accessed 13 November 2026. [https://journalofdaoiststudies.org/index.php/journal/article/view/1359](https://journalofdaoiststudies.org/index.php/journal/article/view/1359)
 
-Audacity Team (n.d.) *Audacity*, [https://www.audacityteam.org/](https://www.audacityteam.org/). Audio editing and raw-to-designed comparisons.
+OpenAI (2026) Codex [AI coding agent], accessed 3 November 2026. [https://chatgpt.com/codex](https://chatgpt.com/codex).
 
-FFmpeg project (n.d.) *FFmpeg*, [https://ffmpeg.org/](https://ffmpeg.org/). DSP rendering documented in Work B notes; also used to generate the waveform figures in this document.
+Ren X, Abdullah H, Mohamed Shaffril HA, Abdul Rahman H and Zaremohzzabieh Z (2026) 'A scoping review of “Tang ping” (lying flat) and mental health status among Chinese youth', PLOS ONE, 21(3):Article e0342591, doi:10.1371/journal.pone.0342591.
 
-**Figure credits:** Historical artwork and sound-editing images are from my A1 documentation. Website and artwork images are captures of the A2 exhibition. Code illustrations reproduce excerpts of the earlier A2 JavaScript implementation. Sound waveform comparisons are generated from the original Work B raw cuts and processed audio exports.
+Roberts W and Ertubey C (2022) 'Flow the wu-wei way: a thematic analysis of charity runners’ experience of wu-wei in enhancing wellbeing and flourishing', International Journal of Wellbeing, 12(4):132–154, doi:10.5502/ijw.v12i4.2129.
+
+Figure 7: Wikipedia (2026) Gilbert Houngbo [photograph], Wikipedia website, accessed 16 November 2026. [https://en.wikipedia.org/wiki/Gilbert_Houngbo](https://en.wikipedia.org/wiki/Gilbert_Houngbo)
+
+Xu S (2024) 'Wu Wei in mindfulness: a systematic perspective', Integrative Psychological and Behavioral Science, 58(4):1085–1090, doi:10.1007/s12124-024-09840-0.
+
+Young-Bruehl E (2004) Hannah Arendt: for love of the world, 2nd edn, Yale University Press, doi:10.12987/9780300145922.

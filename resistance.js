@@ -249,7 +249,7 @@ function initializeResistance(canvas, sketch = null) {
   let visible = false;
   let pointer;
   let hitDiscs = [];
-  let sample;
+  let pointerSpeed = 0;
   let intensity = 0;
   let atSpeedCap = false;
   let leaving = false;
@@ -480,7 +480,7 @@ function initializeResistance(canvas, sketch = null) {
 
   function clearPointer() {
     pointer = undefined;
-    sample = undefined;
+    pointerSpeed = 0;
     atSpeedCap = false;
   }
 
@@ -490,10 +490,8 @@ function initializeResistance(canvas, sketch = null) {
     previous = now;
     time += step;
 
-    const speed = pointer && sample && step > 0
-      ? Math.hypot(pointer.u - sample.u, pointer.v - sample.v) / step
-      : 0;
-    sample = pointer;
+    const speed = pointer && now - pointer.at < 100 ? pointerSpeed : 0;
+    pointerSpeed = speed;
     const target = clamp(speed / 2);
     const strongMovement = target === 1;
     if (strongMovement && !atSpeedCap && time - cueStarted >= 1.2) {
@@ -521,8 +519,8 @@ function initializeResistance(canvas, sketch = null) {
       toggle.textContent = latched ? 'Close form' : 'Open form';
       toggle.setAttribute('aria-pressed', String(latched));
     }
-    if (visible && !document.hidden && !reducedMotion.matches &&
-        (!window.dualityEmbed || window.dualityEmbed.active)) {
+    const onScreen = window.dualityEmbed?.active ?? visible;
+    if (onScreen && !document.hidden && !reducedMotion.matches) {
       if (sketch) sketch.loop();
       else if (!frame) frame = requestAnimationFrame(tick);
     } else {
@@ -565,7 +563,14 @@ function initializeResistance(canvas, sketch = null) {
       return;
     }
     leaving = false;
-    pointer = { u, v, scale: 1 / fit };
+    const at = performance.now();
+    if (pointer && at - pointer.at < 100) {
+      const seconds = Math.max(0.008, (at - pointer.at) / 1000);
+      pointerSpeed = Math.hypot(u - pointer.u, v - pointer.v) / seconds;
+    } else {
+      pointerSpeed = 0;
+    }
+    pointer = { u, v, at, scale: 1 / fit };
   });
 
   canvas.addEventListener('pointerleave', leaveCanvas);
@@ -605,10 +610,12 @@ function initializeResistance(canvas, sketch = null) {
   reducedMotion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
   document.addEventListener('duality:embed-active', sync);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(canvas);
+  if (!window.dualityEmbed) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(canvas);
+  }
 
   // Match the displayed pixels on Retina screens without changing the artwork coordinates.
   if (typeof ResizeObserver !== 'undefined') {

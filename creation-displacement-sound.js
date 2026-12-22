@@ -1,9 +1,9 @@
 /**
  * DUALITY — Experiment 3 (Echo of Erasure) Artwork Sound Engine
  * Strictly plays the 3 core artwork sounds only (no ambient bed, ready for main site integration):
- *   1. exp3_pull.wav          — pulling/carving a slice out of the monolith (Displacement)
- *   2. exp3_new_pattern.wav   — new circular monolith pattern & 3 staggered circles flying out (Reload / [R])
- *   3. exp3_connect_1..7.wav  — 7 warm velvet pentatonic notes (G3 A3 C4 D4 E4 G4 A4) for flowing Creation melody
+ *   1. pull-from-monolith.wav          — pulling/carving a slice out of the monolith (Displacement)
+ *   2. new-pattern.wav   — new circular monolith pattern & 3 staggered circles flying out (Reload / [R])
+ *   3. connect-*.wav  — 7 warm velvet pentatonic notes (G3 A3 C4 D4 E4 G4 A4) for flowing Creation melody
  *
  * Flowing Generative Melody Theory (Connect — 7-Note Warm Pentatonic):
  *   - Scale: G3, A3, C4, D4, E4, G4, A4 (full warm A-minor / C-major pentatonic, zero dissonance on overlap)
@@ -26,15 +26,15 @@
   const SFX_VOLUME = 0.88;
 
   const FILES = {
-    pull: "./assets/audio/exp3_pull.wav",
-    newPattern: "./assets/audio/exp3_new_pattern.wav",
-    connect1: "./assets/audio/exp3_connect_1.wav",
-    connect2: "./assets/audio/exp3_connect_2.wav",
-    connect3: "./assets/audio/exp3_connect_3.wav",
-    connect4: "./assets/audio/exp3_connect_4.wav",
-    connect5: "./assets/audio/exp3_connect_5.wav",
-    connect6: "./assets/audio/exp3_connect_6.wav",
-    connect7: "./assets/audio/exp3_connect_7.wav",
+    pull: "./assets/audio/work-c/pull-from-monolith.wav",
+    newPattern: "./assets/audio/work-c/new-pattern.wav",
+    connect1: "./assets/audio/work-c/connect-g3.wav",
+    connect2: "./assets/audio/work-c/connect-a3.wav",
+    connect3: "./assets/audio/work-c/connect-c4.wav",
+    connect4: "./assets/audio/work-c/connect-d4.wav",
+    connect5: "./assets/audio/work-c/connect-e4.wav",
+    connect6: "./assets/audio/work-c/connect-g4.wav",
+    connect7: "./assets/audio/work-c/connect-a4.wav",
   };
 
   // Smooth voice-leading base weights across 0..6 (G3, A3, C4, D4, E4, G4, A4)

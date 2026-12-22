@@ -92,7 +92,7 @@
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "bgm-toggle";
-  toggle.textContent = "Background & UI sound";
+  toggle.hidden = true;
   toggle.setAttribute("aria-pressed", "false");
   toggle.style.zIndex = "1100";
   document.body.append(toggle);
@@ -379,8 +379,8 @@
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
       if (saved?.anchorMs) navAnchorMs = saved.anchorMs;
-      if (saved?.playing) enableAudio();
     } catch {}
+    enableAudio();
   }
 
   function glideAmbientLevel(level, fallbackMs, timeConstant) {
@@ -473,6 +473,10 @@
   }
 
   function resumeIfNeeded() {
+    if (desiredPlaying && useFallback && fallbackAudio?.paused) {
+      startFallback();
+      return;
+    }
     if (!desiredPlaying || !ctx || ctx.state !== "suspended") return;
     ctx.resume().then(() => {
       applyZoneMix(0.28);
@@ -516,12 +520,6 @@
   window.addEventListener("scroll", onScrollUpdate, { passive: true });
   window.addEventListener("resize", onScrollUpdate, { passive: true });
   document.addEventListener("duality:audio-duck", handleAudioDuck);
-
-  toggle.addEventListener("click", () => {
-    if (desiredPlaying) disableAudio();
-    else enableAudio();
-    document.dispatchEvent(new Event("duality:sound-toggle"));
-  });
 
   document.addEventListener("visibilitychange", () => {
     if (!desiredPlaying || !ctx) return;

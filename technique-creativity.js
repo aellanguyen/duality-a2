@@ -167,14 +167,15 @@ function setup() {
       if (document.hidden) stopCues();
     });
     document.addEventListener("duality:sound-toggle", () => {
-      if (workSoundEnabled()) replayGrowth();
-      else stopCues();
+      if (!workSoundEnabled()) stopCues();
+      else if (!window.dualityEmbed) replayGrowth();
     });
     document.querySelector("#technique-replay").addEventListener("click", newArtwork);
     document.querySelector("#technique-save").addEventListener("click", savePlate);
     document.querySelector("#technique-controls").hidden = false;
     if (window.dualityEmbed) {
-      // Inside the main page the plate grows each time its chapter arrives.
+      // Keep a visible plate ready for the gallery reveal. New plate runs
+      // the full growth animation on demand.
       const syncActive = () => {
         if (!window.dualityEmbed.active) {
           pointer.inside = false;
@@ -182,9 +183,6 @@ function setup() {
           return;
         }
         lastNow = null;
-        replayGrowth();
-        startMs = activeMs - 90;
-        redraw();
         loop();
       };
       document.addEventListener("duality:embed-active", syncActive);
@@ -208,7 +206,7 @@ function generateSystem() {
   renderPlate();
   buildClipLayers();
 
-  startMs = activeMs;
+  startMs = window.dualityEmbed ? activeMs - (T_RIPPLE + T_ARTWORK) * 1000 : activeMs;
 }
 
 // small helpers
@@ -878,6 +876,6 @@ function windowResized() {
   resizeTimer = setTimeout(() => {
     resizeCanvas(windowWidth, windowHeight, true);
     generateSystem();          // same SEED → same artwork, re-laid out
-    if (isPreview) redraw();
+    if (isPreview || (window.dualityEmbed && !isLooping())) redraw();
   }, 100);
 }
