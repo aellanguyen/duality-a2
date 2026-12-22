@@ -11,7 +11,7 @@
  * License: GNU General Public License v3.0 (GPL-3.0). Uses standard browser Web Audio API.
  */
 (() => {
-  if (document.documentElement.classList.contains("technique-thumbnail")) return;
+  if (document.documentElement.classList.contains("technique-thumbnail") || window.dualityEmbed) return;
 
   const CUE_GAINS = {
     "sound-toggle": 0.62,
@@ -200,7 +200,7 @@
     });
   }
 
-  document.querySelectorAll(".work-object").forEach((work) => {
+  document.querySelectorAll(".work-art").forEach((work) => {
     work.addEventListener("pointerenter", (event) => {
       if (event.pointerType !== "touch") playCue("work-hover");
     });

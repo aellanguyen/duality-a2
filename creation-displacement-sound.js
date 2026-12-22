@@ -236,6 +236,8 @@
   function playOneShot(key, { volume = 1.0, rate = 1.0, allowBeforeGesture = false } = {}) {
     if (!isSiteAudioEnabled() || (!unlocked && !allowBeforeGesture) || document.hidden) return;
 
+    if (window.dualityEmbed && !window.dualityEmbed.sound) return;
+
     const finalVol = clamp(volume * SFX_VOLUME, 0.0, 1.0);
     const finalRate = clamp(rate, 0.70, 1.40);
 

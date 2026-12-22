@@ -1,11 +1,11 @@
-document.querySelectorAll('[data-resistance]').forEach((canvas) => {
+function initializeResistance(canvas, sketch = null) {
   const context = canvas.getContext('2d');
   if (!context) return;
 
   const preview = canvas.getAttribute('aria-hidden') === 'true';
   const toggle = document.querySelector('[data-resistance-toggle]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const width = preview ? 1440 : 1920;
+  const width = preview ? 1440 : window.dualityEmbed ? 1560 : 1920;
   const height = preview ? 1440 : 1080;
   let scale = canvas.width / width;
   const clamp = (value) => Math.max(0, Math.min(1, value));
@@ -372,8 +372,15 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
   }
 
   function draw() {
-    context.setTransform(scale, 0, 0, scale, width * scale / 2, height * scale / 2);
-    context.clearRect(-width / 2, -height / 2, width, height);
+    if (sketch) {
+      sketch.resetMatrix();
+      sketch.clear();
+      sketch.translate(width * scale / 2, height * scale / 2);
+      sketch.scale(scale);
+    } else {
+      context.setTransform(scale, 0, 0, scale, width * scale / 2, height * scale / 2);
+      context.clearRect(-width / 2, -height / 2, width, height);
+    }
 
     const cueElapsed = time - cueStarted;
     const envelope = cueElapsed < 0.18 ? Math.sin(Math.PI * cueElapsed / 0.18) ** 2 : 0;
@@ -504,7 +511,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       breathing = nextBreathing;
       draw();
     }
-    frame = requestAnimationFrame(tick);
+    if (!sketch) frame = requestAnimationFrame(tick);
   }
 
   function sync() {
@@ -512,10 +519,13 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       toggle.textContent = latched ? 'Close form' : 'Open form';
       toggle.setAttribute('aria-pressed', String(latched));
     }
-    if (visible && !document.hidden && !reducedMotion.matches) {
-      if (!frame) frame = requestAnimationFrame(tick);
+    if (visible && !document.hidden && !reducedMotion.matches &&
+        (!window.dualityEmbed || window.dualityEmbed.active)) {
+      if (sketch) sketch.loop();
+      else if (!frame) frame = requestAnimationFrame(tick);
     } else {
-      cancelAnimationFrame(frame);
+      if (sketch) sketch.noLoop();
+      else cancelAnimationFrame(frame);
       frame = 0;
       previous = undefined;
       clearPointer();
@@ -592,6 +602,7 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
 
   reducedMotion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('duality:embed-active', sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     sync();
@@ -610,8 +621,17 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
       if (pixels === canvas.width) return;
 
       scale = pixels / width;
-      canvas.width = shaderCanvas.width = overlapCanvas.width = pixels;
-      canvas.height = shaderCanvas.height = overlapCanvas.height = Math.round(height * scale);
+      const rows = Math.round(height * scale);
+      shaderCanvas.width = overlapCanvas.width = pixels;
+      shaderCanvas.height = overlapCanvas.height = rows;
+      if (sketch) {
+        sketch.resizeCanvas(pixels, rows, true);
+        canvas.style.removeProperty('width');
+        canvas.style.removeProperty('height');
+      } else {
+        canvas.width = pixels;
+        canvas.height = rows;
+      }
       gl.viewport(0, 0, shaderCanvas.width, shaderCanvas.height);
       gl.uniform1f(surface.pixelScale, scale);
       draw();
@@ -620,4 +640,26 @@ document.querySelectorAll('[data-resistance]').forEach((canvas) => {
 
   draw();
   sync();
+  return tick;
+}
+
+document.querySelectorAll('[data-resistance]').forEach((canvas) => {
+  if (canvas.getAttribute('aria-hidden') === 'true') {
+    initializeResistance(canvas);
+    return;
+  }
+
+  // p5 drives the Full HD composition and its transforms. The shader and
+  // intersection masks still use native WebGL and Canvas2D for the grain.
+  new p5((sketch) => {
+    let animate;
+    sketch.setup = () => {
+      sketch.pixelDensity(1);
+      sketch.createCanvas(window.dualityEmbed ? 1560 : 1920, 1080, sketch.P2D, canvas);
+      canvas.style.removeProperty('width');
+      canvas.style.removeProperty('height');
+      animate = initializeResistance(canvas, sketch);
+    };
+    sketch.draw = () => animate?.(performance.now());
+  }, canvas.parentElement);
 });

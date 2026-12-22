@@ -167,6 +167,21 @@ function setup() {
     document.querySelector("#technique-replay").addEventListener("click", newArtwork);
     document.querySelector("#technique-save").addEventListener("click", savePlate);
     document.querySelector("#technique-controls").hidden = false;
+    if (window.dualityEmbed) {
+      // Inside the main page the plate grows each time its chapter arrives.
+      const syncActive = () => {
+        if (!window.dualityEmbed.active) {
+          pointer.inside = false;
+          noLoop();
+          return;
+        }
+        lastNow = null;
+        replayGrowth();
+        loop();
+      };
+      document.addEventListener("duality:embed-active", syncActive);
+      syncActive();
+    }
   }
 }
 

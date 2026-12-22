@@ -16,7 +16,7 @@
  * License: GNU General Public License v3.0 (GPL-3.0). Uses standard browser Web Audio API.
  */
 (() => {
-  if (document.documentElement.classList.contains("technique-thumbnail")) return;
+  if (document.documentElement.classList.contains("technique-thumbnail") || window.dualityEmbed) return;
 
   const STORAGE_KEY = "duality-bgm";
   const STEMS = {

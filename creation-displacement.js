@@ -1650,6 +1650,38 @@ function setup() {
   const resetButton = document.getElementById("creation-reset");
   resetButton.addEventListener("click", regeneratePattern);
   resetButton.hidden = false;
+
+  if (window.dualityEmbed) {
+    const syncActive = () => {
+      if (!window.dualityEmbed.active) {
+        noLoop();
+        return;
+      }
+      lastPerfMs = performance.now();
+      inputCtrl.resetSpeedSample();
+      loop();
+    };
+    document.addEventListener("duality:embed-active", syncActive);
+    syncActive();
+    // A touch on the form drags it; a touch anywhere else scrolls the main page.
+    cnv.elt.addEventListener("touchstart", (event) => {
+      let touch = event.changedTouches[0];
+      let bounds = cnv.elt.getBoundingClientRect();
+      if (isOverForm(touch.clientX - bounds.left, touch.clientY - bounds.top)) event.preventDefault();
+    }, { passive: false });
+  }
+}
+
+function isOverForm(mx, my) {
+  if (!stage || !inputCtrl) return false;
+  let x = mx - width * 0.5;
+  let y = my - height * 0.5;
+  if (Math.hypot(x, y) <= rScale * stage.monolithRadiusRatio) return true;
+  return stage.pieces.some((pc) => {
+    if (pc.exiting) return false;
+    let sp = pc.getRenderedSatellitePos(activeElapsedMs / 1000, inputCtrl.getFgParallaxPx(), inputCtrl.noiseAmpPx);
+    return Math.hypot(x - sp.x, y - sp.y) <= Math.max(pc.satRadiusRatio * rScale * 1.18, 22);
+  });
 }
 
 function draw() {
@@ -1814,6 +1846,7 @@ function disposeLiveCutout() {
 function mousePressed(event) {
   if (event && !containerEl?.contains(event.target)) return;
   if (!isReady || !stage || !inputCtrl) return;
+  if (window.dualityEmbed && event?.pointerType === "touch" && !isOverForm(mouseX, mouseY)) return;
   if (window.Exp3Sound) window.Exp3Sound.unlock();
   let activeSec = activeElapsedMs / 1000;
   let fgParallax = inputCtrl.getFgParallaxPx();
