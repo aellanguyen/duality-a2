@@ -254,91 +254,83 @@
   class Frame10TactileHover {
     constructor(el) {
       this.el = el;
-      this.canvas = document.createElement("canvas");
-      this.canvas.className = "creation-canvas";
-      this.ctx = this.canvas.getContext("2d");
-
-      const stage = document.createElement("div");
-      stage.className = "creation-stage";
-      stage.appendChild(this.canvas);
-
-      this.el.prepend(stage);
-
-      // Per-layer damped spring state (position sway x/y + velocity vx/vy + angular sway r/vr)
-      this.springs = FRAME10_LAYERS.map(() => ({
-        x: 0,
-        y: 0,
-        vx: 0,
-        vy: 0,
-        r: 0,
-        vr: 0,
-      }));
-
-      this.hovered = false;
-      this.lift = 0;         // 0 = resting on surface, 1 = lifted up
-      this.floatTime = 0;
-      this.ptrX = 0;
-      this.ptrY = 0;
-      this.prevPtrX = 0;
-      this.prevPtrY = 0;
-      this.smoothPtrX = 0;
-      this.smoothPtrY = 0;
-
-      this.w = 1;
-      this.h = 1;
-      this.dpr = 1;
-      this.rafId = null;
-      this.lastTs = performance.now();
-
-      this.el.addEventListener("pointerenter", (e) => {
-        if (reducedMotion.matches || e.pointerType === "touch") return;
-        this.updatePointer(e, true);
-        if (!this.hovered) {
-          this.hovered = true;
-          this.el.classList.add("is-lifted");
-          this.triggerLiftImpulse(1);
-        }
-        this.startLoop();
-      });
-
-      this.el.addEventListener("pointermove", (e) => {
-        if (reducedMotion.matches || e.pointerType === "touch") return;
-        const wasHovered = this.hovered;
-        this.updatePointer(e, !wasHovered);
-        if (!wasHovered) {
-          this.hovered = true;
-          this.el.classList.add("is-lifted");
-          this.triggerLiftImpulse(1);
-        } else {
-          // Gentle inertia nudge from pointer motion so inner shapes physically sway with hand speed
-          const dvx = this.ptrX - this.prevPtrX;
-          const dvy = this.ptrY - this.prevPtrY;
-          for (let i = 0; i < FRAME10_LAYERS.length; i++) {
-            const L = FRAME10_LAYERS[i];
-            const sp = this.springs[i];
-            sp.vx += dvx * 78 * L.depth;
-            sp.vy += dvy * 78 * L.depth;
-            if (L.rotSway) sp.vr += (dvx - dvy * 0.5) * 1.15 * L.rotSway;
-          }
-        }
-        this.startLoop();
-      });
-
-      this.el.addEventListener("pointerleave", () => {
-        if (this.hovered) {
-          this.hovered = false;
-          this.el.classList.remove("is-lifted");
-          this.ptrX = 0;
-          this.ptrY = 0;
-          this.triggerLiftImpulse(-0.55); // soft downward settling sway when placed back down
-          this.startLoop();
-        }
-      });
-
+      this.initStageDom();
+      this.initSpringState();
+      this.bindEvents();
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.el);
       this.resize();
       this.render();
+    }
+
+    initStageDom() {
+      this.canvas = document.createElement("canvas");
+      this.canvas.className = "creation-canvas";
+      this.ctx = this.canvas.getContext("2d");
+      const stage = document.createElement("div");
+      stage.className = "creation-stage";
+      stage.appendChild(this.canvas);
+      this.el.prepend(stage);
+    }
+
+    initSpringState() {
+      this.springs = FRAME10_LAYERS.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 }));
+      this.hovered = false;
+      this.lift = this.floatTime = 0;
+      this.ptrX = this.ptrY = this.prevPtrX = this.prevPtrY = 0;
+      this.smoothPtrX = this.smoothPtrY = 0;
+      this.w = this.h = this.dpr = 1;
+      this.rafId = null;
+      this.lastTs = performance.now();
+    }
+
+    bindEvents() {
+      this.el.addEventListener("pointerenter", (e) => this.onPointerEnter(e));
+      this.el.addEventListener("pointermove", (e) => this.onPointerMove(e));
+      this.el.addEventListener("pointerleave", () => this.onPointerLeave());
+    }
+
+    activateHover() {
+      this.hovered = true;
+      this.el.classList.add("is-lifted");
+      this.triggerLiftImpulse(1);
+    }
+
+    onPointerEnter(e) {
+      if (reducedMotion.matches || e.pointerType === "touch") return;
+      this.updatePointer(e, true);
+      if (!this.hovered) this.activateHover();
+      this.startLoop();
+    }
+
+    applyMotionImpulse() {
+      const dvx = this.ptrX - this.prevPtrX;
+      const dvy = this.ptrY - this.prevPtrY;
+      for (let i = 0; i < FRAME10_LAYERS.length; i++) {
+        const L = FRAME10_LAYERS[i];
+        const sp = this.springs[i];
+        sp.vx += dvx * 78 * L.depth;
+        sp.vy += dvy * 78 * L.depth;
+        if (L.rotSway) sp.vr += (dvx - dvy * 0.5) * 1.15 * L.rotSway;
+      }
+    }
+
+    onPointerMove(e) {
+      if (reducedMotion.matches || e.pointerType === "touch") return;
+      const wasHovered = this.hovered;
+      this.updatePointer(e, !wasHovered);
+      if (!wasHovered) this.activateHover();
+      else this.applyMotionImpulse();
+      this.startLoop();
+    }
+
+    onPointerLeave() {
+      if (!this.hovered) return;
+      this.hovered = false;
+      this.el.classList.remove("is-lifted");
+      this.ptrX = this.ptrY = 0;
+      this.triggerLiftImpulse(-0.55);
+      this.startLoop();
     }
 
     updatePointer(e, resetPrev) {
@@ -376,167 +368,109 @@
       this.render();
     }
 
+    updateLiftTransform(dt) {
+      this.lift = damp(this.lift, this.hovered ? 1 : 0, dt, this.hovered ? DU.TAU_LIFT_IN_MS : DU.TAU_LIFT_OUT_MS);
+      this.smoothPtrX = damp(this.smoothPtrX, this.hovered ? this.ptrX : 0, dt, 110);
+      this.smoothPtrY = damp(this.smoothPtrY, this.hovered ? this.ptrY : 0, dt, 110);
+      this.floatTime = this.hovered ? this.floatTime + dt : damp(this.floatTime, 0, dt, 220);
+      const liftY = DU.LIFT_Y_PX * this.lift;
+      const liftScale = 1 + (DU.LIFT_SCALE - 1) * this.lift;
+      const rotY = this.smoothPtrX * DU.TILT_MAX_DEG * this.lift;
+      const rotX = -this.smoothPtrY * DU.TILT_MAX_DEG * this.lift;
+      this.el.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${liftScale.toFixed(4)}) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+    }
+
+    stepLayerSpring(L, sp, dt, maxShift) {
+      const buoyX = this.hovered ? Math.sin(this.floatTime * 1.85 + L.phase) * 3.8 * L.depth * this.lift : 0;
+      const buoyY = this.hovered ? Math.cos(this.floatTime * 1.45 + L.phase * 1.3) * 3.8 * L.depth * this.lift : 0;
+      const targetX = this.hovered ? this.smoothPtrX * maxShift * L.depth + buoyX : 0;
+      const targetY = this.hovered ? this.smoothPtrY * maxShift * L.depth + buoyY : 0;
+      const targetR = this.hovered ? (this.smoothPtrX * 0.75 - this.smoothPtrY * 0.45) * L.rotSway + Math.sin(this.floatTime * 1.6 + L.phase) * 0.045 * L.rotSway * this.lift : 0;
+      sp.vx += (L.k * (targetX - sp.x) - L.c * sp.vx) * dt;
+      sp.vy += (L.k * (targetY - sp.y) - L.c * sp.vy) * dt;
+      sp.vr += (L.k * 0.85 * (targetR - sp.r) - L.c * 0.92 * sp.vr) * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.r += sp.vr * dt;
+      return Math.max(Math.abs(sp.x), Math.abs(sp.y), Math.abs(sp.vx) * 0.08, Math.abs(sp.vy) * 0.08, Math.abs(sp.r) * 12, Math.abs(sp.vr) * 2);
+    }
+
+    resetSettledState() {
+      this.lift = this.floatTime = this.smoothPtrX = this.smoothPtrY = 0;
+      this.el.style.transform = "translate3d(0, 0, 0) scale(1)";
+      for (const sp of this.springs) sp.x = sp.y = sp.vx = sp.vy = sp.r = sp.vr = 0;
+      this.render();
+      this.rafId = null;
+    }
+
+    tickFrame(now) {
+      const dt = Math.min(0.033, Math.max(0.001, (now - this.lastTs) / 1000));
+      this.lastTs = now;
+      this.updateLiftTransform(dt);
+      const maxShift = Math.min(20, DU.SECONDARY_BUDGET_PX * 0.72);
+      let maxEnergy = 0;
+      for (let i = 0; i < FRAME10_LAYERS.length; i++) {
+        maxEnergy = Math.max(maxEnergy, this.stepLayerSpring(FRAME10_LAYERS[i], this.springs[i], dt, maxShift));
+      }
+      this.render();
+      if (!this.hovered && this.lift < 0.002 && maxEnergy < 0.04) this.resetSettledState();
+      else this.rafId = requestAnimationFrame((ts) => this.tickFrame(ts));
+    }
+
     startLoop() {
       if (this.rafId !== null) return;
       this.lastTs = performance.now();
-      const tick = (now) => {
-        const dt = Math.min(0.033, Math.max(0.001, (now - this.lastTs) / 1000));
-        this.lastTs = now;
+      this.rafId = requestAnimationFrame((ts) => this.tickFrame(ts));
+    }
 
-        // 1. Lift & 3D perspective tilt of the circular container itself
-        this.lift = damp(this.lift, this.hovered ? 1 : 0, dt, this.hovered ? DU.TAU_LIFT_IN_MS : DU.TAU_LIFT_OUT_MS);
-        this.smoothPtrX = damp(this.smoothPtrX, this.hovered ? this.ptrX : 0, dt, 110);
-        this.smoothPtrY = damp(this.smoothPtrY, this.hovered ? this.ptrY : 0, dt, 110);
+    applyGradientStops(grad, stops) {
+      for (let s = 0; s < stops.length; s++) grad.addColorStop(stops[s][0], stops[s][1]);
+      return grad;
+    }
 
-        if (this.hovered) {
-          this.floatTime += dt;
-        } else {
-          this.floatTime = damp(this.floatTime, 0, dt, 220);
-        }
+    buildLayerGradient(ctx, L, sp, px, py, r) {
+      if (L.kind === "angular") {
+        return this.applyGradientStops(ctx.createConicGradient(L.startRad + sp.r, px, py), L.stops);
+      }
+      if (L.kind === "radial") {
+        const hlX = L.fx !== 0 ? this.smoothPtrX * 0.24 * this.lift : 0;
+        const hlY = L.fy !== 0 ? (this.smoothPtrY * 0.24 - 0.06) * this.lift : 0;
+        const fx = px + (L.fx + hlX) * r;
+        const fy = py + (L.fy + hlY) * r;
+        return this.applyGradientStops(ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (L.gradR || 1)), L.stops);
+      }
+      return this.applyGradientStops(ctx.createLinearGradient(px, py - r, px, py + r), L.stops);
+    }
 
-        const liftY = DU.LIFT_Y_PX * this.lift;
-        const liftScale = 1 + (DU.LIFT_SCALE - 1) * this.lift;
-        const rotY = this.smoothPtrX * DU.TILT_MAX_DEG * this.lift;
-        const rotX = -this.smoothPtrY * DU.TILT_MAX_DEG * this.lift;
-        this.el.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${liftScale.toFixed(4)}) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
-
-        // 2. Integrate per-layer damped springs ("lung lay nhe" — buoyant sway on lift & cursor)
-        const maxShift = Math.min(20, DU.SECONDARY_BUDGET_PX * 0.72);
-        let maxEnergy = 0;
-
-        for (let i = 0; i < FRAME10_LAYERS.length; i++) {
-          const L = FRAME10_LAYERS[i];
-          const sp = this.springs[i];
-
-          // Gentle buoyant micro-sway while held lifted + direct pointer depth response
-          const buoyX = this.hovered ? Math.sin(this.floatTime * 1.85 + L.phase) * 3.8 * L.depth * this.lift : 0;
-          const buoyY = this.hovered ? Math.cos(this.floatTime * 1.45 + L.phase * 1.3) * 3.8 * L.depth * this.lift : 0;
-
-          const targetX = this.hovered ? this.smoothPtrX * maxShift * L.depth + buoyX : 0;
-          const targetY = this.hovered ? this.smoothPtrY * maxShift * L.depth + buoyY : 0;
-          const targetR = this.hovered
-            ? (this.smoothPtrX * 0.75 - this.smoothPtrY * 0.45) * L.rotSway +
-              Math.sin(this.floatTime * 1.6 + L.phase) * 0.045 * L.rotSway * this.lift
-            : 0;
-
-          // Symplectic Euler damped spring: a = k*(target - pos) - c*vel
-          const ax = L.k * (targetX - sp.x) - L.c * sp.vx;
-          const ay = L.k * (targetY - sp.y) - L.c * sp.vy;
-          const ar = L.k * 0.85 * (targetR - sp.r) - L.c * 0.92 * sp.vr;
-
-          sp.vx += ax * dt;
-          sp.vy += ay * dt;
-          sp.vr += ar * dt;
-
-          sp.x += sp.vx * dt;
-          sp.y += sp.vy * dt;
-          sp.r += sp.vr * dt;
-
-          maxEnergy = Math.max(
-            maxEnergy,
-            Math.abs(sp.x),
-            Math.abs(sp.y),
-            Math.abs(sp.vx) * 0.08,
-            Math.abs(sp.vy) * 0.08,
-            Math.abs(sp.r) * 12,
-            Math.abs(sp.vr) * 2
-          );
-        }
-
-        this.render();
-
-        const settled = !this.hovered && this.lift < 0.002 && maxEnergy < 0.04;
-        if (settled) {
-          this.lift = 0;
-          this.floatTime = 0;
-          this.smoothPtrX = 0;
-          this.smoothPtrY = 0;
-          this.el.style.transform = "translate3d(0, 0, 0) scale(1)";
-          for (let i = 0; i < this.springs.length; i++) {
-            const sp = this.springs[i];
-            sp.x = 0;
-            sp.y = 0;
-            sp.vx = 0;
-            sp.vy = 0;
-            sp.r = 0;
-            sp.vr = 0;
-          }
-          this.render();
-          this.rafId = null;
-        } else {
-          this.rafId = requestAnimationFrame(tick);
-        }
-      };
-      this.rafId = requestAnimationFrame(tick);
+    drawLayer(ctx, i, cx0, cy0, scale) {
+      const L = FRAME10_LAYERS[i];
+      const sp = this.springs[i];
+      const c = clampVec(sp.x, sp.y, DU.SECONDARY_BUDGET_PX);
+      const px = i === 0 ? cx0 : cx0 + L.dx * scale + c.x;
+      const py = i === 0 ? cy0 : cy0 + L.dy * scale + c.y;
+      const r = L.r * scale * (i === 0 ? 1.01 : 1 + Math.max(-0.02, Math.min(0.02, -sp.y * 0.0012)));
+      ctx.save();
+      ctx.globalAlpha = L.opacity;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = this.buildLayerGradient(ctx, L, sp, px, py, r);
+      ctx.fill();
+      ctx.restore();
     }
 
     render() {
       const ctx = this.ctx;
-      const w = this.w;
-      const h = this.h;
-      const dpr = this.dpr;
-
+      const clipR = Math.min(this.w, this.h) * 0.5;
+      const cx0 = this.w * 0.5;
+      const cy0 = this.h * 0.5;
       ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.fillStyle = "#080808";
-      ctx.fillRect(0, 0, w, h);
-
-      const minDim = Math.min(w, h);
-      const clipR = minDim * 0.5;
-      const scale = clipR / MASTER_R;
-      const cx0 = w * 0.5;
-      const cy0 = h * 0.5;
-
-      // Strictly clipped inside the crisp centered master circle
-      ctx.save();
+      ctx.fillRect(0, 0, this.w, this.h);
       ctx.beginPath();
       ctx.arc(cx0, cy0, clipR - 0.5, 0, Math.PI * 2);
-      ctx.closePath();
       ctx.clip();
-
-      for (let i = 0; i < FRAME10_LAYERS.length; i++) {
-        const L = FRAME10_LAYERS[i];
-        const sp = this.springs[i];
-        const clamped = clampVec(sp.x, sp.y, DU.SECONDARY_BUDGET_PX);
-
-        const px = i === 0 ? cx0 : cx0 + L.dx * scale + clamped.x;
-        const py = i === 0 ? cy0 : cy0 + L.dy * scale + clamped.y;
-
-        // Subtle elastic scale breath tied gently to vertical sway velocity
-        const swayBreath = i === 0 ? 1.01 : 1 + Math.max(-0.02, Math.min(0.02, -sp.y * 0.0012));
-        const r = L.r * scale * swayBreath;
-
-        ctx.save();
-        ctx.globalAlpha = L.opacity;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.closePath();
-
-        if (L.kind === "angular") {
-          const rotNow = L.startRad + sp.r;
-          const grad = ctx.createConicGradient(rotNow, px, py);
-          for (let s = 0; s < L.stops.length; s++) grad.addColorStop(L.stops[s][0], L.stops[s][1]);
-          ctx.fillStyle = grad;
-        } else if (L.kind === "radial") {
-          // 3D sphere specular highlight responds directly to lift & cursor angle
-          const hlX = L.fx !== 0 ? this.smoothPtrX * 0.24 * this.lift : 0;
-          const hlY = L.fy !== 0 ? (this.smoothPtrY * 0.24 - 0.06) * this.lift : 0;
-          const fx = px + (L.fx + hlX) * r;
-          const fy = py + (L.fy + hlY) * r;
-          const grad = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (L.gradR || 1));
-          for (let s = 0; s < L.stops.length; s++) grad.addColorStop(L.stops[s][0], L.stops[s][1]);
-          ctx.fillStyle = grad;
-        } else if (L.kind === "linear") {
-          const grad = ctx.createLinearGradient(px, py - r, px, py + r);
-          for (let s = 0; s < L.stops.length; s++) grad.addColorStop(L.stops[s][0], L.stops[s][1]);
-          ctx.fillStyle = grad;
-        }
-
-        ctx.fill();
-        ctx.restore();
-      }
-
-      ctx.restore();
+      for (let i = 0; i < FRAME10_LAYERS.length; i++) this.drawLayer(ctx, i, cx0, cy0, clipR / MASTER_R);
       ctx.restore();
     }
   }

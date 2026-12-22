@@ -1021,18 +1021,22 @@ function setOrbUniforms(spec, radius, rotRad, alpha01, dxClip, dyClip, clipR, dp
   orbShader.setUniform("uClipRadius", clipR);
 }
 
+function beginShaderPass(x, y, mode, shd) {
+  push();
+  clearDepth();
+  translate(x, y, 0);
+  blendMode(mode === "EXCLUSION" ? EXCLUSION : BLEND);
+  noStroke();
+  fill(255, 200);
+  shader(shd);
+}
+
 function drawAnalyticOrb(spec, cx, cy, radius, rotRad, alpha01, clipX, clipY, clipR, mode = "BLEND", dprOverride = null) {
   if (!spec || radius <= 1.2 || alpha01 <= 0.008 || !orbShader) return;
   let dxClip = cx - clipX;
   let dyClip = cy - clipY;
   if (Math.hypot(dxClip, dyClip) > radius + clipR + 4) return;
-  push();
-  clearDepth();
-  translate(cx, cy, 0);
-  blendMode(mode === "EXCLUSION" ? EXCLUSION : BLEND);
-  noStroke();
-  fill(255, 200);
-  shader(orbShader);
+  beginShaderPass(cx, cy, mode, orbShader);
   setOrbUniforms(spec, radius, rotRad, alpha01, dxClip, dyClip, clipR, dprOverride);
   drawShaderQuad(radius + 3.0);
   resetShader();
@@ -1135,13 +1139,7 @@ function drawRealCutoutComposite(layers, voidOffX, voidOffY, monoR, satX, satY, 
 
 function drawVoidDisc(px, py, radius, alpha01, offsetX = 0, offsetY = 0, monoRadius = 99999) {
   if (radius <= 1.2 || alpha01 <= 0.01 || !voidShader) return;
-  push();
-  clearDepth();
-  translate(px, py, 0);
-  blendMode(BLEND);
-  noStroke();
-  fill(255, 200);
-  shader(voidShader);
+  beginShaderPass(px, py, "BLEND", voidShader);
   voidShader.setUniform("uRadius", radius);
   voidShader.setUniform("uAlpha", clamp01(alpha01));
   voidShader.setUniform("uDpr", currentDpr);
@@ -1177,9 +1175,8 @@ function buildSeedPiece(i, pieces, pairAngle, monolithRadiusRatio, nowActiveMs) 
   let satOrbSpec = i === 1 ? FIGMA_ORB_SPECS[pick(PEARL_3D_POOL)] : FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
   return new CarvedPiece({
     vx: voidPt.x, vy: voidPt.y, px: voidPt.x, py: voidPt.y, tx: satPt.x, ty: satPt.y,
-    radiusRatio: rad, satRadiusRatio: rad, voidRadiusRatio: rad, scaleTier: "MEDIUM",
-    isSynthesized: i < 2, createdAtMs: nowActiveMs + i * DU.STAGGER_MS,
-    synthAtMs: i < 2 ? nowActiveMs + DU.STAGGER_MS : null, satOrbSpec, coreOrbSpec, useRealCutout: i !== 1,
+    radiusRatio: rad, satRadiusRatio: rad, voidRadiusRatio: rad, scaleTier: "MEDIUM", isSynthesized: i < 2,
+    createdAtMs: nowActiveMs + i * DU.STAGGER_MS, synthAtMs: i < 2 ? nowActiveMs + DU.STAGGER_MS : null, satOrbSpec, coreOrbSpec, useRealCutout: i !== 1,
   });
 }
 
@@ -1193,10 +1190,8 @@ function createGenerativeStage(nowActiveMs) {
   lastAutoDisplaceSec = nowActiveMs / 1000;
   if (window.Exp3Sound) window.Exp3Sound.playNewPattern();
   return {
-    mode: 1, monolithLayers: buildGenerativeMonolithLayers(), monolithRadiusRatio: MONOLITH_RADIUS_RATIO,
-    isCircularMonolith: true, monolithBaseRot: randRange(0, Math.PI * 2), haloCount: pick([2, 3]),
-    flowAngle, pieces, bonds: [{ aId: pieces[0].id, bId: pieces[1].id, createdAtMs: nowActiveMs + DU.STAGGER_MS }],
-    ripples: [], dots: buildArray(38, () => new AmbientDriftDot()), createdAtMs: nowActiveMs, pendingIntroCarve: false,
+    mode: 1, monolithLayers: buildGenerativeMonolithLayers(), monolithRadiusRatio: MONOLITH_RADIUS_RATIO, isCircularMonolith: true, monolithBaseRot: randRange(0, Math.PI * 2), haloCount: pick([2, 3]), flowAngle, pieces, ripples: [],
+    bonds: [{ aId: pieces[0].id, bId: pieces[1].id, createdAtMs: nowActiveMs + DU.STAGGER_MS }], dots: buildArray(38, () => new AmbientDriftDot()), createdAtMs: nowActiveMs, pendingIntroCarve: false,
   };
 }
 
@@ -1332,61 +1327,63 @@ function syncPixelDensity() {
   }
 }
 
-function setup() {
+function initCanvasAndShaders() {
   containerEl = document.getElementById("du-art-container");
   let cnv = createCanvas(windowWidth, windowHeight, WEBGL);
   if (containerEl) cnv.parent(containerEl);
   setAttributes("antialias", true);
-
   currentDpr = computeTargetDpr();
   pixelDensity(currentDpr);
   frameRate(30); // COMM2754 A2 Technical Spec: 30 FPS
   ortho(-width / 2, width / 2, -height / 2, height / 2, -1000, 1000);
   updateDesignScale();
-
-  // Framework Section 9.1 & 9.2
-  noiseSeed(DU.NOISE_SEED);
-  noiseDetail(3, 0.5);
-
   voidShader = createShader(VOID_VERT, VOID_FRAG);
   orbShader = createShader(VOID_VERT, ORB_FRAG);
   cutoutFbo = createFramebuffer({ width: CUTOUT_FBO_SIZE, height: CUTOUT_FBO_SIZE, density: 1, antialias: false });
-  inputCtrl = new FrameworkInputController();
-  inputCtrl.refreshBounds(containerEl);
+  return cnv;
+}
 
+function bindStageListeners() {
   window.addEventListener("pointermove", (e) => inputCtrl.onPointerMove(e.clientX, e.clientY));
   window.addEventListener("pointerleave", () => inputCtrl.onPointerLeave());
   window.addEventListener("blur", () => inputCtrl.onPointerLeave());
+  const resetButton = document.getElementById("creation-reset");
+  if (resetButton) {
+    resetButton.addEventListener("click", regeneratePattern);
+    resetButton.hidden = false;
+  }
+}
 
+function syncEmbedActive() {
+  if (!window.dualityEmbed.active) return noLoop();
+  lastPerfMs = performance.now();
+  inputCtrl.resetSpeedSample();
+  loop();
+}
+
+function initEmbedBridge(cnv) {
+  redraw();
+  document.addEventListener("duality:embed-active", syncEmbedActive);
+  syncEmbedActive();
+  cnv.elt.addEventListener("touchstart", (event) => {
+    let touch = event.changedTouches[0];
+    let bounds = cnv.elt.getBoundingClientRect();
+    if (isOverForm(touch.clientX - bounds.left, touch.clientY - bounds.top)) event.preventDefault();
+  }, { passive: false });
+}
+
+function setup() {
+  let cnv = initCanvasAndShaders();
+  noiseSeed(DU.NOISE_SEED);
+  noiseDetail(3, 0.5);
+  inputCtrl = new FrameworkInputController();
+  inputCtrl.refreshBounds(containerEl);
+  bindStageListeners();
   lastPerfMs = performance.now();
   activeElapsedMs = 0;
   stage = createGenerativeStage(activeElapsedMs);
   isReady = true;
-  const resetButton = document.getElementById("creation-reset");
-  resetButton.addEventListener("click", regeneratePattern);
-  resetButton.hidden = false;
-
-  if (window.dualityEmbed) {
-    // Pre-warm shaders and bake cached FBOs once while hidden so scrolling into Act I is instant.
-    redraw();
-    const syncActive = () => {
-      if (!window.dualityEmbed.active) {
-        noLoop();
-        return;
-      }
-      lastPerfMs = performance.now();
-      inputCtrl.resetSpeedSample();
-      loop();
-    };
-    document.addEventListener("duality:embed-active", syncActive);
-    syncActive();
-    // A touch on the form drags it; a touch anywhere else scrolls the main page.
-    cnv.elt.addEventListener("touchstart", (event) => {
-      let touch = event.changedTouches[0];
-      let bounds = cnv.elt.getBoundingClientRect();
-      if (isOverForm(touch.clientX - bounds.left, touch.clientY - bounds.top)) event.preventDefault();
-    }, { passive: false });
-  }
+  if (window.dualityEmbed) initEmbedBridge(cnv);
 }
 
 function isOverForm(mx, my) {
@@ -1401,147 +1398,104 @@ function isOverForm(mx, my) {
   });
 }
 
-function draw() {
-  if (isTabHidden) return;
-  syncPixelDensity();
+function computeBreathScale(activeSec) {
+  if (reducedMotion) return 1.0;
+  return 1.0 + DU.BREATH_SCALE_AMP * Math.sin(activeSec * ((Math.PI * 2) / DU.BREATH_CYCLE_S));
+}
 
-  // Baseline #080808 immediately while assets load (zero white/black flash!)
-  background(DU.BG_RGB[0], DU.BG_RGB[1], DU.BG_RGB[2]);
-  if (!isReady || !stage) return;
+function computeFgOffset(activeSec, fgParallax, noiseAmp) {
+  let monolithOrg = organicOffset(0, 0, activeSec, noiseAmp, 200);
+  return clampVector(fgParallax.x + monolithOrg.x, fgParallax.y + monolithOrg.y, DU.SECONDARY_BUDGET_PX * getNarrowScale());
+}
 
-  let nowPerf = performance.now();
-  let rawDtSec = Math.max(0, (nowPerf - lastPerfMs) / 1000);
-  lastPerfMs = nowPerf;
-
-  // Framework Section 13.2: exact active elapsed time (unclamped; tab pause resets lastPerfMs)
-  activeElapsedMs += rawDtSec * 1000;
-  let activeSec = activeElapsedMs / 1000;
-  let activeStepSec = Math.min(rawDtSec, 0.1);
-
-  inputCtrl.update(rawDtSec, isDraggingPiece || Boolean(grabbedPiece));
-  let intensity = inputCtrl.intensity;
-  let noiseAmp = inputCtrl.noiseAmpPx;
-
-  let entryDurMs = reducedMotion ? DU.PRESS_MS : DU.ARTWORK_MS;
-  let entryProgress = clamp01((activeElapsedMs - entryStartMs) / entryDurMs);
-  let entryEased = reducedMotion ? entryProgress : easeEnter(entryProgress);
-  let entryAlpha = entryEased;
-  let entryTranslateY = reducedMotion ? 0 : 32 * (1 - entryEased);
-
-  // Framework Section 5.2: Breathing 12s (+-1.5%), Ambient rotation 15 deg/s
-  let breathScale = reducedMotion
-    ? 1.0
-    : 1.0 + DU.BREATH_SCALE_AMP * Math.sin(activeSec * ((Math.PI * 2) / DU.BREATH_CYCLE_S));
-  let ambientRotRad = reducedMotion ? 0 : activeSec * ((DU.ROT_DEG_S * Math.PI) / 180);
-
-  // Gentle 1-piece intro cue after 2.2s if user hasn't carved yet (keeps >95% of monolith intact!)
-  // Fires even when OS prefers-reduced-motion is enabled (using a clean still-state reveal per Framework Sec 13.1)
-  if (
-    stage.pendingIntroCarve &&
-    !isDraggingPiece &&
-    !grabbedPiece &&
-    activeElapsedMs - stage.createdAtMs >= INTRO_CARVE_DELAY_MS
-  ) {
+function maybeTriggerAutoCarve(activeSec) {
+  if (isDraggingPiece || grabbedPiece) return;
+  if (stage.pendingIntroCarve && activeElapsedMs - stage.createdAtMs >= INTRO_CARVE_DELAY_MS) {
     stage.pendingIntroCarve = false;
     lastAutoDisplaceSec = activeSec;
-    triggerIntroCarve(activeElapsedMs);
+    return triggerIntroCarve(activeElapsedMs);
   }
-
-  let livePieceCount = stage.pieces.filter((pc) => !pc.exiting).length;
-  if (
-    !reducedMotion &&
-    !stage.pendingIntroCarve &&
-    !isDraggingPiece &&
-    !grabbedPiece &&
-    livePieceCount < 3 &&
-    inputCtrl.idleSec > 8.0 &&
-    activeSec - lastAutoDisplaceSec >= AUTO_DISPLACE_SEC
-  ) {
+  let liveCount = stage.pieces.filter((pc) => !pc.exiting).length;
+  if (!reducedMotion && !stage.pendingIntroCarve && liveCount < 3 && inputCtrl.idleSec > 8.0 && activeSec - lastAutoDisplaceSec >= AUTO_DISPLACE_SEC) {
     lastAutoDisplaceSec = activeSec;
     triggerAutonomousDisplacement(activeElapsedMs);
   }
+}
 
-  let fgParallax = inputCtrl.getFgParallaxPx();
-  let bgParallax = inputCtrl.getBgParallaxPx();
-  let monolithOrg = organicOffset(0, 0, activeSec, noiseAmp, 200);
-  let fgOffset = clampVector(
-    fgParallax.x + monolithOrg.x,
-    fgParallax.y + monolithOrg.y,
-    DU.SECONDARY_BUDGET_PX * getNarrowScale()
-  );
-  let tiltRad = inputCtrl.getTiltRad();
+function pickHoveredSatellite(mxStage, myStage, activeSec, fgParallax, noiseAmp, breathScale) {
+  let pickOrder = stage.pieces.filter((pc) => !pc.exiting).sort((a, b) => a.satRadiusRatio - b.satRadiusRatio);
+  for (let pc of pickOrder) {
+    let sp = pc.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
+    let sr = pc.satRadiusRatio * rScale * breathScale;
+    if (Math.hypot(mxStage - sp.x, myStage - sp.y) <= Math.max(sr * 1.18, 22)) return pc;
+  }
+  return null;
+}
 
-  // Detect satellite hover cleanly (check smallest/topmost satellites first so tiny orbs are always grabbable!)
+function updateHoverAndCursor(activeSec, fgParallax, noiseAmp, breathScale) {
   hoveredPieceId = null;
   let overMonolith = false;
   if (!isDraggingPiece && !grabbedPiece) {
     let mxStage = mouseX - width * 0.5;
     let myStage = mouseY - height * 0.5;
-    let pickOrder = stage.pieces
-      .filter((pc) => !pc.exiting)
-      .sort((a, b) => a.satRadiusRatio - b.satRadiusRatio);
-    for (let i = 0; i < pickOrder.length; i++) {
-      let pc = pickOrder[i];
-      let sp = pc.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
-      let sr = pc.satRadiusRatio * rScale * breathScale;
-      if (Math.hypot(mxStage - sp.x, myStage - sp.y) <= Math.max(sr * 1.18, 22)) {
-        hoveredPieceId = pc.id;
-        break;
-      }
-    }
-    if (hoveredPieceId === null) {
-      let monoR = rScale * stage.monolithRadiusRatio;
-      overMonolith = Math.hypot(mxStage, myStage) <= monoR;
-    }
+    let hit = pickHoveredSatellite(mxStage, myStage, activeSec, fgParallax, noiseAmp, breathScale);
+    if (hit) hoveredPieceId = hit.id;
+    else overMonolith = Math.hypot(mxStage, myStage) <= rScale * stage.monolithRadiusRatio;
   }
   if (containerEl) {
-    containerEl.style.cursor =
-      grabbedPiece || isDraggingPiece ? "grabbing" : hoveredPieceId !== null || overMonolith ? "grab" : "default";
+    containerEl.style.cursor = grabbedPiece || isDraggingPiece ? "grabbing" : hoveredPieceId !== null || overMonolith ? "grab" : "default";
   }
+}
 
+function stepStageSimulation(rawDtSec, activeStepSec) {
   let dtSim = Math.min(rawDtSec, 0.05);
-  stage.dots.forEach((d) => d.update(dtSim, stage.flowAngle, intensity));
+  stage.dots.forEach((d) => d.update(dtSim, stage.flowAngle, inputCtrl.intensity));
   stage.pieces.forEach((pc) => pc.update(activeStepSec, activeElapsedMs, pc.id === hoveredPieceId));
-
   let finished = stage.pieces.filter((pc) => pc.isFinishedExiting(activeElapsedMs));
   finished.forEach((pc) => pc.dispose());
   let removedIds = new Set(finished.map((pc) => pc.id));
   stage.pieces = stage.pieces.filter((pc) => !pc.isFinishedExiting(activeElapsedMs));
-  if (removedIds.size > 0) {
-    stage.bonds = stage.bonds.filter((b) => !removedIds.has(b.aId) && !removedIds.has(b.bId));
-  }
+  if (removedIds.size > 0) stage.bonds = stage.bonds.filter((b) => !removedIds.has(b.aId) && !removedIds.has(b.bId));
   stage.ripples = stage.ripples.filter((rp) => activeElapsedMs - rp.startMs < DU.MORPH_MS + DU.MAX_STAGGER_MS);
+}
 
-  let pieceById = new Map(stage.pieces.map((pc) => [pc.id, pc]));
-  let bloomingPieces = stage.pieces.filter((pc) => pc.isSynthesized);
-  let displacedPieces = stage.pieces.filter((pc) => !pc.isSynthesized);
-
-  // 1. Subtle Background Drift Particles (8..12 px/s, bg parallax <= 8px)
+function renderStageScene(activeSec, breathScale, fgParallax, bgParallax, noiseAmp, entryAlpha) {
   push();
   clearDepth();
   resetShader();
   drawBatchedDots(stage.dots, bgParallax, 0x70, 92 * entryAlpha);
   pop();
-
-  // 2. Central Monolith LOCKED dead-center at (0, 0) with FIXED size (never moves, tilts, or resizes!)
   push();
-  let R = rScale * stage.monolithRadiusRatio;
-  renderCachedMonolith(stage.monolithLayers, R, 0.99 * entryAlpha);
-
-  // 3. Carved Dark Voids (DISPLACEMENT) + 100% Full-Fill Reborn Cores (CREATION), locked cleanly to monolith
-  displacedPieces.forEach((pc) => pc.drawVoidAndRebirth(activeElapsedMs, activeSec, 1.0, { x: 0, y: 0 }, entryAlpha));
-  bloomingPieces.forEach((pc) => pc.drawVoidAndRebirth(activeElapsedMs, activeSec, 1.0, { x: 0, y: 0 }, entryAlpha));
-
-  // 4. Pure Displaced & Synthesized Circular Forms (draw largest -> smallest)
-  let satDrawOrder = stage.pieces.slice().sort((a, b) => b.satRadiusRatio - a.satRadiusRatio);
-  satDrawOrder.forEach((pc) =>
-    pc.drawTraceAndSatellite(activeElapsedMs, activeSec, breathScale, fgParallax, { x: 0, y: 0 }, noiseAmp, entryAlpha)
-  );
-
-  // 5. Live Displacement Carving Preview while pulling a new circular slice out of the Monolith
-  drawDragPreview({ x: 0, y: 0 }, 1.0);
-
+  renderCachedMonolith(stage.monolithLayers, rScale * stage.monolithRadiusRatio, 0.99 * entryAlpha);
+  let zero = { x: 0, y: 0 };
+  stage.pieces.filter((pc) => !pc.isSynthesized).forEach((pc) => pc.drawVoidAndRebirth(activeElapsedMs, activeSec, 1.0, zero, entryAlpha));
+  stage.pieces.filter((pc) => pc.isSynthesized).forEach((pc) => pc.drawVoidAndRebirth(activeElapsedMs, activeSec, 1.0, zero, entryAlpha));
+  stage.pieces.slice().sort((a, b) => b.satRadiusRatio - a.satRadiusRatio).forEach((pc) => pc.drawTraceAndSatellite(activeElapsedMs, activeSec, breathScale, fgParallax, zero, noiseAmp, entryAlpha));
+  drawDragPreview(zero, 1.0);
   pop();
+}
+
+function advanceFrameClock() {
+  let nowPerf = performance.now();
+  let rawDtSec = Math.max(0, (nowPerf - lastPerfMs) / 1000);
+  lastPerfMs = nowPerf;
+  activeElapsedMs += rawDtSec * 1000;
+  return { rawDtSec, activeSec: activeElapsedMs / 1000 };
+}
+
+function draw() {
+  if (isTabHidden) return;
+  syncPixelDensity();
+  background(DU.BG_RGB[0], DU.BG_RGB[1], DU.BG_RGB[2]);
+  if (!isReady || !stage) return;
+  let { rawDtSec, activeSec } = advanceFrameClock();
+  inputCtrl.update(rawDtSec, isDraggingPiece || Boolean(grabbedPiece));
+  let entryP = clamp01((activeElapsedMs - entryStartMs) / (reducedMotion ? DU.PRESS_MS : DU.ARTWORK_MS));
+  let breathScale = computeBreathScale(activeSec);
+  maybeTriggerAutoCarve(activeSec);
+  updateHoverAndCursor(activeSec, inputCtrl.getFgParallaxPx(), inputCtrl.noiseAmpPx, breathScale);
+  stepStageSimulation(rawDtSec, Math.min(rawDtSec, 0.1));
+  renderStageScene(activeSec, breathScale, inputCtrl.getFgParallaxPx(), inputCtrl.getBgParallaxPx(), inputCtrl.noiseAmpPx, reducedMotion ? entryP : easeEnter(entryP));
 }
 
 // ----------------------------------------------------------------------------
@@ -1560,89 +1514,59 @@ function disposeLiveCutout() {
   liveSatOrbSpec = null;
 }
 
-function mousePressed(event) {
-  if (event && !containerEl?.contains(event.target)) return;
-  if (!isReady || !stage || !inputCtrl) return;
-  if (window.dualityEmbed && event?.pointerType === "touch" && !isOverForm(mouseX, mouseY)) return;
-  if (window.Exp3Sound) window.Exp3Sound.unlock();
-  let activeSec = activeElapsedMs / 1000;
-  let fgParallax = inputCtrl.getFgParallaxPx();
-  let noiseAmp = inputCtrl.noiseAmpPx;
-  let breathScale = reducedMotion
-    ? 1.0
-    : 1.0 + DU.BREATH_SCALE_AMP * Math.sin(activeSec * ((Math.PI * 2) / DU.BREATH_CYCLE_S));
-
-  // 1. Check if grabbing an existing satellite (smallest/topmost first so tiny jewel orbs are effortless to grab!)
-  let mxStage = mouseX - width * 0.5;
-  let myStage = mouseY - height * 0.5;
-  let pickOrder = stage.pieces
-    .filter((pc) => !pc.exiting)
-    .sort((a, b) => a.satRadiusRatio - b.satRadiusRatio);
-  for (let i = 0; i < pickOrder.length; i++) {
-    let pc = pickOrder[i];
-    let sp = pc.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
-    let sr = pc.satRadiusRatio * rScale * breathScale;
-    if (Math.hypot(mxStage - sp.x, myStage - sp.y) <= Math.max(sr * 1.18, 22)) {
-      grabbedPiece = pc;
-      grabbedPiece.isGrabbed = true;
-      lastAutoDisplaceSec = activeSec;
-      return;
-    }
-  }
-
-  // 2. Otherwise start LIVE DISPLACEMENT CARVING strictly inside the Monolith (1:1 exact cut size!)
+function startDisplacementDrag(activeSec) {
   stage.pendingIntroCarve = false;
   dragProfile = nextScaleProfile();
-  let rawPt = screenToNorm(mouseX, mouseY);
-  let pt = clampVoidInsideMonolith(rawPt, dragProfile.voidRadius, stage.monolithRadiusRatio);
-
+  let pt = clampVoidInsideMonolith(screenToNorm(mouseX, mouseY), dragProfile.voidRadius, stage.monolithRadiusRatio);
   isDraggingPiece = true;
   dragStartPt = pt;
   dragCurrentPt = new Point(pt.x, pt.y);
   dragTraceRaw = [new Point(pt.x, pt.y)];
   dragPreviewRadius = dragProfile.satRadius;
   dragPreviewVoidRadius = dragProfile.voidRadius;
-  dragStartActiveSec = activeSec;
-  lastAutoDisplaceSec = activeSec;
-
-  disposeLiveCutout();
+  dragStartActiveSec = lastAutoDisplaceSec = activeSec;
   liveUseRealCutout = Boolean(dragProfile.preferCutout);
   liveSatOrbSpec = pickOrbSpecForProfile(dragProfile);
   if (window.Exp3Sound) window.Exp3Sound.playPull(dragProfile.satRadius, 0.92);
 }
 
+function mousePressed(event) {
+  if (event && !containerEl?.contains(event.target)) return;
+  if (!isReady || !stage || !inputCtrl) return;
+  if (window.dualityEmbed && event?.pointerType === "touch" && !isOverForm(mouseX, mouseY)) return;
+  if (window.Exp3Sound) window.Exp3Sound.unlock();
+  let activeSec = activeElapsedMs / 1000;
+  let hit = pickHoveredSatellite(mouseX - width * 0.5, mouseY - height * 0.5, activeSec, inputCtrl.getFgParallaxPx(), inputCtrl.noiseAmpPx, computeBreathScale(activeSec));
+  if (hit) {
+    grabbedPiece = hit;
+    grabbedPiece.isGrabbed = true;
+    lastAutoDisplaceSec = activeSec;
+    return;
+  }
+  startDisplacementDrag(activeSec);
+}
+
+function handleGrabbedPieceDrag(pt) {
+  grabbedPiece.moveSatelliteTo(pt.x, pt.y);
+  let activeSec = activeElapsedMs / 1000;
+  let fgParallax = inputCtrl.getFgParallaxPx();
+  let noiseAmp = inputCtrl.noiseAmpPx;
+  let matches = findSynthesisTargets(grabbedPiece, activeSec, fgParallax, noiseAmp, computeFgOffset(activeSec, fgParallax, noiseAmp));
+  matches.forEach((m) => {
+    let partnerR = (m.kind === "void" ? m.partner.voidRadiusRatio : m.partner.satRadiusRatio) * rScale;
+    if (m.dist <= (grabbedPiece.satRadiusRatio * rScale + partnerR) * 1.04) {
+      triggerSynthesis(grabbedPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp);
+    }
+  });
+}
+
 function mouseDragged() {
   if (!stage) return;
   let pt = screenToNorm(mouseX, mouseY);
-
-  // Moving a grabbed satellite: live movement + live synthesis when pieces touch!
-  if (grabbedPiece) {
-    grabbedPiece.moveSatelliteTo(pt.x, pt.y);
-    let activeSec = activeElapsedMs / 1000;
-    let fgParallax = inputCtrl.getFgParallaxPx();
-    let noiseAmp = inputCtrl.noiseAmpPx;
-    let monolithOrg = organicOffset(0, 0, activeSec, noiseAmp, 200);
-    let fgOffset = clampVector(
-      fgParallax.x + monolithOrg.x,
-      fgParallax.y + monolithOrg.y,
-      DU.SECONDARY_BUDGET_PX * getNarrowScale()
-    );
-    let matches = findSynthesisTargets(grabbedPiece, activeSec, fgParallax, noiseAmp, fgOffset);
-    matches.forEach((m) => {
-      // Trigger Synthesis immediately when brought right into contact!
-      let partnerR = (m.kind === "void" ? m.partner.voidRadiusRatio : m.partner.satRadiusRatio) * rScale;
-      let contactThresh = (grabbedPiece.satRadiusRatio * rScale + partnerR) * 1.04;
-      if (m.dist <= contactThresh) {
-        triggerSynthesis(grabbedPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp);
-      }
-    });
-    return;
-  }
-
+  if (grabbedPiece) return handleGrabbedPieceDrag(pt);
   if (!isDraggingPiece) return;
   let clamped = clampToSafeNorm(pt.x, pt.y, dragPreviewRadius);
   dragCurrentPt = clamped;
-
   let last = dragTraceRaw[dragTraceRaw.length - 1];
   if (!last || Math.hypot(clamped.x - last.x, clamped.y - last.y) > 0.045) {
     dragTraceRaw.push(new Point(clamped.x, clamped.y));
@@ -1650,102 +1574,63 @@ function mouseDragged() {
   }
 }
 
+function resolveCarveTarget(prof, satRad) {
+  if (Math.hypot(dragCurrentPt.x - dragStartPt.x, dragCurrentPt.y - dragStartPt.y) >= 0.24) {
+    return { target: clampToSafeNorm(dragCurrentPt.x, dragCurrentPt.y, satRad), tracePts: dragTraceRaw.slice() };
+  }
+  let baseAng = Math.hypot(dragStartPt.x, dragStartPt.y) > 0.04 ? Math.atan2(dragStartPt.y, dragStartPt.x) : randRange(0, Math.PI * 2);
+  let ang = baseAng + randRange(-0.35, 0.35);
+  let outDist = stage.monolithRadiusRatio + satRad * (prof.tier === "LARGE" ? 0.68 : 1.05) + randRange(0.06, 0.18);
+  return { target: clampToSafeNorm(Math.cos(ang) * outDist, Math.sin(ang) * outDist, satRad), tracePts: null };
+}
+
+function clearDragState() {
+  isDraggingPiece = false;
+  dragStartPt = dragCurrentPt = dragProfile = null;
+  dragTraceRaw = [];
+  liveUseRealCutout = false;
+  liveSatOrbSpec = null;
+}
+
+function buildCarvedPieceFromDrag(prof, target, tracePts) {
+  let voidPt = clampVoidInsideMonolith(dragStartPt, dragPreviewVoidRadius, stage.monolithRadiusRatio);
+  return new CarvedPiece({
+    vx: voidPt.x, vy: voidPt.y, px: dragCurrentPt.x, py: dragCurrentPt.y, tx: target.x, ty: target.y,
+    radiusRatio: dragPreviewRadius, satRadiusRatio: dragPreviewRadius, voidRadiusRatio: dragPreviewVoidRadius,
+    scaleTier: prof.tier, isSynthesized: false, createdAtMs: activeElapsedMs, tracePoints: tracePts,
+    satOrbSpec: liveSatOrbSpec || pickOrbSpecForProfile(prof),
+    coreOrbSpec: FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)], useRealCutout: liveUseRealCutout,
+  });
+}
+
+function commitCarvedPiece(activeSec, fgParallax, noiseAmp, fgOffset) {
+  let prof = dragProfile || nextScaleProfile();
+  let { target, tracePts } = resolveCarveTarget(prof, dragPreviewRadius);
+  let newPiece = buildCarvedPieceFromDrag(prof, target, tracePts);
+  stage.pieces.push(newPiece);
+  findSynthesisTargets(newPiece, activeSec, fgParallax, noiseAmp, fgOffset).forEach((m) => {
+    if (m.kind === "satellite") triggerSynthesis(newPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp);
+  });
+  enforceMaxPieces(activeElapsedMs);
+  clearDragState();
+}
+
+function releaseGrabbedPiece(activeSec, fgParallax, noiseAmp, fgOffset) {
+  findSynthesisTargets(grabbedPiece, activeSec, fgParallax, noiseAmp, fgOffset).forEach((m) =>
+    triggerSynthesis(grabbedPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp)
+  );
+  grabbedPiece.isGrabbed = false;
+  grabbedPiece = null;
+}
+
 function mouseReleased() {
   if (!stage) return;
   let activeSec = activeElapsedMs / 1000;
   let fgParallax = inputCtrl.getFgParallaxPx();
   let noiseAmp = inputCtrl.noiseAmpPx;
-  let monolithOrg = organicOffset(0, 0, activeSec, noiseAmp, 200);
-  let fgOffset = clampVector(
-    fgParallax.x + monolithOrg.x,
-    fgParallax.y + monolithOrg.y,
-    DU.SECONDARY_BUDGET_PX * getNarrowScale()
-  );
-
-  // Case 1: Releasing a grabbed satellite -> trigger Creation with any partner inside resonance range!
-  if (grabbedPiece) {
-    let matches = findSynthesisTargets(grabbedPiece, activeSec, fgParallax, noiseAmp, fgOffset);
-    matches.forEach((m) => {
-      triggerSynthesis(grabbedPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp);
-    });
-    grabbedPiece.isGrabbed = false;
-    grabbedPiece = null;
-    return;
-  }
-
-  // Case 2: Releasing a newly carved Displaced slice from the Monolith!
-  if (!isDraggingPiece || !dragStartPt || !dragCurrentPt) return;
-
-  let prof = dragProfile || nextScaleProfile();
-  let satRad = dragPreviewRadius;
-  let voidRad = dragPreviewVoidRadius;
-
-  let dx = dragCurrentPt.x - dragStartPt.x;
-  let dy = dragCurrentPt.y - dragStartPt.y;
-  let dragDist = Math.hypot(dx, dy);
-
-  let targetX = dragCurrentPt.x;
-  let targetY = dragCurrentPt.y;
-  let tracePts = dragTraceRaw.slice();
-
-  if (dragDist < 0.24) {
-    let baseAng = Math.hypot(dragStartPt.x, dragStartPt.y) > 0.04
-      ? Math.atan2(dragStartPt.y, dragStartPt.x)
-      : randRange(0, Math.PI * 2);
-    let ang = baseAng + randRange(-0.35, 0.35);
-    let outDist = stage.monolithRadiusRatio + satRad * (prof.tier === "LARGE" ? 0.68 : 1.05) + randRange(0.06, 0.18);
-    targetX = Math.cos(ang) * outDist;
-    targetY = Math.sin(ang) * outDist;
-    tracePts = null;
-  }
-
-  let clampedVoid = clampVoidInsideMonolith(dragStartPt, voidRad, stage.monolithRadiusRatio);
-  let vx = clampedVoid.x;
-  let vy = clampedVoid.y;
-  let finalTarget = clampToSafeNorm(targetX, targetY, satRad);
-
-  let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
-  let satOrbSpec = liveSatOrbSpec || pickOrbSpecForProfile(prof);
-  let useRealCutout = liveUseRealCutout;
-  liveUseRealCutout = false;
-  liveSatOrbSpec = null;
-
-  let newPiece = new CarvedPiece({
-    vx,
-    vy,
-    px: dragCurrentPt.x,
-    py: dragCurrentPt.y,
-    tx: finalTarget.x,
-    ty: finalTarget.y,
-    radiusRatio: satRad,
-    satRadiusRatio: satRad,
-    voidRadiusRatio: voidRad,
-    scaleTier: prof.tier,
-    isSynthesized: false, // Starts as pure DISPLACEMENT (empty void + solitary satellite!)
-    createdAtMs: activeElapsedMs,
-    tracePoints: tracePts,
-    satOrbSpec,
-    coreOrbSpec,
-    useRealCutout,
-  });
-
-  stage.pieces.push(newPiece);
-
-  // If user dropped the carved slice right beside an existing satellite, synthesize Creation immediately!
-  let dropMatches = findSynthesisTargets(newPiece, activeSec, fgParallax, noiseAmp, fgOffset);
-  dropMatches.forEach((m) => {
-    if (m.kind === "satellite") {
-      triggerSynthesis(newPiece, m.partner, activeElapsedMs, activeSec, fgParallax, noiseAmp);
-    }
-  });
-
-  enforceMaxPieces(activeElapsedMs);
-
-  isDraggingPiece = false;
-  dragStartPt = null;
-  dragCurrentPt = null;
-  dragProfile = null;
-  dragTraceRaw = [];
+  let fgOffset = computeFgOffset(activeSec, fgParallax, noiseAmp);
+  if (grabbedPiece) return releaseGrabbedPiece(activeSec, fgParallax, noiseAmp, fgOffset);
+  if (isDraggingPiece && dragStartPt && dragCurrentPt) commitCarvedPiece(activeSec, fgParallax, noiseAmp, fgOffset);
 }
 
 function regeneratePattern() {

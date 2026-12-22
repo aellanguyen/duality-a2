@@ -52,24 +52,26 @@
     return ctx;
   }
 
-  async function loadCue(name) {
-    if (buffers.has(name)) return buffers.get(name);
+  async function fetchCueBuffer(ac, name) {
+    try {
+      const resp = await fetch(`assets/audio/ui/${name}.wav?v=navA2`);
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const buf = await ac.decodeAudioData(await resp.arrayBuffer());
+      buffers.set(name, buf);
+      return buf;
+    } catch {
+      return null;
+    }
+  }
+
+  function loadCue(name) {
+    if (buffers.has(name)) return Promise.resolve(buffers.get(name));
     if (loading.has(name)) return loading.get(name);
     const ac = ensureContext();
-    if (!ac) return null;
-    const p = fetch(`assets/audio/ui/${name}.wav?v=navA2`)
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.arrayBuffer();
-      })
-      .then((ab) => ac.decodeAudioData(ab))
-      .then((buf) => {
-        buffers.set(name, buf);
-        return buf;
-      })
-      .catch(() => null);
-    loading.set(name, p);
-    return p;
+    if (!ac) return Promise.resolve(null);
+    const req = fetchCueBuffer(ac, name);
+    loading.set(name, req);
+    return req;
   }
 
   function preloadAllCues() {
@@ -77,17 +79,22 @@
     for (const name of Object.keys(CUE_GAINS)) loadCue(name);
   }
 
-  function playHtmlFallback(name, gain, rate) {
-    let pool = htmlPools.get(name);
-    if (!pool) {
-      pool = Array.from({ length: 3 }, () => {
-        const a = new Audio(`assets/audio/ui/${name}.wav?v=navA2`);
-        a.preload = "auto";
-        a.preservesPitch = false;
-        return a;
-      });
-      htmlPools.set(name, pool);
+  function createAudioVoice(name) {
+    const a = new Audio(`assets/audio/ui/${name}.wav?v=navA2`);
+    a.preload = "auto";
+    a.preservesPitch = false;
+    return a;
+  }
+
+  function getHtmlPool(name) {
+    if (!htmlPools.has(name)) {
+      htmlPools.set(name, Array.from({ length: 3 }, () => createAudioVoice(name)));
     }
+    return htmlPools.get(name);
+  }
+
+  function playHtmlFallback(name, gain, rate) {
+    const pool = getHtmlPool(name);
     const voice = pool.find((v) => v.paused) || pool[0];
     voice.volume = gain;
     voice.playbackRate = rate;
@@ -101,109 +108,107 @@
     document.dispatchEvent(new CustomEvent("duality:audio-duck", { detail: cfg }));
   }
 
-  function playCue(name) {
-    if (name !== "sound-toggle" && !isSoundOn()) return false;
-
+  function passCooldown(name) {
     const now = performance.now();
     const cooldown = name === "nav-click" ? 95 : 65;
     if (now - (lastPlayed.get(name) || 0) < cooldown) return false;
     lastPlayed.set(name, now);
+    return true;
+  }
 
+  function computeCueParams(name) {
     const baseGain = CUE_GAINS[name] ?? 0.62;
     const gainVal = name === "nav-click" ? baseGain * (0.88 + Math.random() * 0.14) : baseGain;
     const rate = name === "nav-click" ? 0.95 + Math.random() * 0.10 : 1.0;
+    return { gainVal, rate };
+  }
 
+  function fireCueBuffer(ac, name, buf, gainVal, rate) {
+    if (!buf || (name !== "sound-toggle" && !isSoundOn())) return;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ac.createGain();
+    g.gain.value = gainVal;
+    src.connect(g);
+    g.connect(name === "sound-toggle" ? ac.destination : cueMaster);
+    src.start(0);
+    triggerDuck(name);
+  }
+
+  function playWebAudioCue(name, gainVal, rate) {
+    const ac = ensureContext();
+    if (!ac) return false;
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    const cached = buffers.get(name);
+    if (cached) fireCueBuffer(ac, name, cached, gainVal, rate);
+    else loadCue(name).then((buf) => fireCueBuffer(ac, name, buf, gainVal, rate));
+    return true;
+  }
+
+  function playCue(name) {
+    if (name !== "sound-toggle" && !isSoundOn()) return false;
+    if (!passCooldown(name)) return false;
+    const { gainVal, rate } = computeCueParams(name);
     if (useFallback) {
       triggerDuck(name);
       playHtmlFallback(name, gainVal, rate);
       return true;
     }
+    return playWebAudioCue(name, gainVal, rate);
+  }
 
-    const ac = ensureContext();
-    if (!ac) return false;
-    if (ac.state === "suspended") ac.resume().catch(() => {});
+  function rampCueMaster(target, durSec) {
+    if (!ctx || !cueMaster) return;
+    const now = ctx.currentTime;
+    cueMaster.gain.cancelScheduledValues(now);
+    cueMaster.gain.setValueAtTime(cueMaster.gain.value, now);
+    cueMaster.gain.linearRampToValueAtTime(target, now + durSec);
+  }
 
-    const fireBuffer = (buf) => {
-      if (!buf || (name !== "sound-toggle" && !isSoundOn())) return;
-      const src = ac.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = rate;
-      const g = ac.createGain();
-      g.gain.value = gainVal;
-      src.connect(g);
-      // sound-toggle bypasses cueMaster fade-out so the toggle click always finishes cleanly
-      g.connect(name === "sound-toggle" ? ac.destination : cueMaster);
-      src.start(0);
-      triggerDuck(name);
-    };
-
-    const cached = buffers.get(name);
-    if (cached) {
-      fireBuffer(cached);
-    } else {
-      loadCue(name).then(fireBuffer);
+  function bindClickCues() {
+    const clickCues = [
+      [".create-cta", "create-now"],
+      [".closing-cta", "closing-cta"],
+      ["header nav a, header .brand, .work-controls button, .closing-meta a", "nav-click"],
+    ];
+    for (const [selector, cue] of clickCues) {
+      document.querySelectorAll(selector).forEach((el) => el.addEventListener("click", () => playCue(cue)));
     }
-    return true;
+  }
+
+  function bindQuoteReveal() {
+    const closingQuote = document.querySelector(".closing-quote");
+    if (!closingQuote) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.55 && playCue("quote-reveal")) observer.disconnect();
+      },
+      { threshold: 0.55 }
+    );
+    observer.observe(closingQuote);
   }
 
   document.addEventListener("duality:sound-toggle", () => {
     const on = isSoundOn();
-    if (ctx && cueMaster) {
-      const now = ctx.currentTime;
-      cueMaster.gain.cancelScheduledValues(now);
-      cueMaster.gain.setValueAtTime(cueMaster.gain.value, now);
-      cueMaster.gain.linearRampToValueAtTime(on ? 1.0 : 0.0001, now + 0.12);
-    }
+    rampCueMaster(on ? 1.0 : 0.0001, 0.12);
     if (on) preloadAllCues();
     playCue("sound-toggle");
   });
 
-  document.addEventListener("duality:page-exit", () => {
-    if (ctx && cueMaster) {
-      const now = ctx.currentTime;
-      cueMaster.gain.cancelScheduledValues(now);
-      cueMaster.gain.setValueAtTime(cueMaster.gain.value, now);
-      cueMaster.gain.linearRampToValueAtTime(0.0001, now + 0.24);
-    }
-  });
+  document.addEventListener("duality:page-exit", () => rampCueMaster(0.0001, 0.24));
 
   if (isSoundOn()) preloadAllCues();
-
-  const intro = document.querySelector(".hero");
-  if (!intro) return;
+  if (!document.querySelector(".hero")) return;
 
   let introPlayed = false;
   addEventListener(
     "scroll",
     () => {
-      if (!introPlayed && scrollY > 0 && scrollY < innerHeight * 0.75) {
-        introPlayed = playCue("intro-scroll");
-      }
+      if (!introPlayed && scrollY > 0 && scrollY < innerHeight * 0.75) introPlayed = playCue("intro-scroll");
     },
     { passive: true }
   );
-
-  const clickCues = [
-    [".create-cta", "create-now"],
-    [".closing-cta", "closing-cta"],
-    ["header nav a, header .brand, .work-controls button, .closing-meta a", "nav-click"],
-  ];
-  for (const [selector, cue] of clickCues) {
-    document.querySelectorAll(selector).forEach((control) => {
-      control.addEventListener("click", () => playCue(cue));
-    });
-  }
-
-  const closingQuote = document.querySelector(".closing-quote");
-  if (closingQuote) {
-    const quoteObserver = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.intersectionRatio >= 0.55 && playCue("quote-reveal")) {
-          quoteObserver.disconnect();
-        }
-      },
-      { threshold: 0.55 }
-    );
-    quoteObserver.observe(closingQuote);
-  }
+  bindClickCues();
+  bindQuoteReveal();
 })();
