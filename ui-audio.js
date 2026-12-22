@@ -2,7 +2,7 @@
  * DUALITY — Web Audio UI Micro-Interaction Sound Controller
  * Author & Sound Designer: Doan Nguyen Ngoc Khanh (s4135658) — Group HelloWorld.
  *   Recorded and designed 100% original foley UI cues (sound-toggle, soft Spine Air nav-click,
- *   work-hover, intro-scroll, create-now, quote-reveal, closing-cta) and calibrated the gain
+ *   intro-scroll, create-now, quote-reveal, closing-cta) and calibrated the gain
  *   hierarchy and crossmodal audio-visual mappings.
  * AI-Generated Code Citation:
  *   Web Audio API polyphonic cue player, anti-spam cooldown, organic pitch/gain variation,
@@ -16,7 +16,6 @@
   const CUE_GAINS = {
     "sound-toggle": 0.62,
     "nav-click": 0.34,
-    "work-hover": 0.52,
     "intro-scroll": 0.64,
     "create-now": 0.72,
     "quote-reveal": 0.82,
@@ -106,18 +105,13 @@
     if (name !== "sound-toggle" && !isSoundOn()) return false;
 
     const now = performance.now();
-    const cooldown = name === "work-hover" ? 110 : name === "nav-click" ? 95 : 65;
+    const cooldown = name === "nav-click" ? 95 : 65;
     if (now - (lastPlayed.get(name) || 0) < cooldown) return false;
     lastPlayed.set(name, now);
 
     const baseGain = CUE_GAINS[name] ?? 0.62;
     const gainVal = name === "nav-click" ? baseGain * (0.88 + Math.random() * 0.14) : baseGain;
-    const rate =
-      name === "nav-click"
-        ? 0.95 + Math.random() * 0.10
-        : name === "work-hover"
-          ? 0.97 + Math.random() * 0.06
-          : 1.0;
+    const rate = name === "nav-click" ? 0.95 + Math.random() * 0.10 : 1.0;
 
     if (useFallback) {
       triggerDuck(name);
@@ -199,12 +193,6 @@
       control.addEventListener("click", () => playCue(cue));
     });
   }
-
-  document.querySelectorAll(".work-art").forEach((work) => {
-    work.addEventListener("pointerenter", (event) => {
-      if (event.pointerType !== "touch") playCue("work-hover");
-    });
-  });
 
   const closingQuote = document.querySelector(".closing-quote");
   if (closingQuote) {
