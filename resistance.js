@@ -1,3 +1,5 @@
+if (window.p5) p5.disableFriendlyErrors = true;
+
 function initializeResistance(canvas, sketch = null) {
   const context = canvas.getContext('2d');
   if (!context) return;

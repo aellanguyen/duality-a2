@@ -53,6 +53,8 @@
 //       (GPL-3.0); see the LICENSE file in the submission code directory.
 // ============================================================================
 
+if (window.p5) p5.disableFriendlyErrors = true;
+
 const DU = {
   PRESS_MS: 120,
   FEEDBACK_MS: 160,
@@ -154,23 +156,22 @@ function clampVector(x, y, maxLength) {
   return { x: x * s, y: y * s };
 }
 
+function bezierAxis(t, a, b) {
+  let r = 1 - t;
+  return 3 * r * r * t * a + 3 * r * t * t * b + t * t * t;
+}
+
 function cubicBezierProgress(progress, x1, y1, x2, y2) {
   let p = clamp01(progress);
   if (p === 0 || p === 1) return p;
-
-  function axis(t, a, b) {
-    let r = 1 - t;
-    return 3 * r * r * t * a + 3 * r * t * t * b + t * t * t;
-  }
-
   let low = 0;
   let high = 1;
   for (let i = 0; i < 24; i += 1) {
     let mid = (low + high) * 0.5;
-    if (axis(mid, x1, x2) < p) low = mid;
+    if (bezierAxis(mid, x1, x2) < p) low = mid;
     else high = mid;
   }
-  return axis((low + high) * 0.5, y1, y2);
+  return bezierAxis((low + high) * 0.5, y1, y2);
 }
 
 function easeEnter(p) {
@@ -276,38 +277,30 @@ function clampVoidInsideMonolith(pt, rad, monolithRadiusRatio) {
   return new Point(pt.x, pt.y);
 }
 
+function scoreVoidCandidate(cand, r, existingPieces, rad, maxVoidD) {
+  let worstOverlap = 0;
+  let minClearance = 1.0;
+  existingPieces.forEach((pc) => {
+    if (pc.exiting) return;
+    let clearance = Math.hypot(cand.x - pc.voidPos.x, cand.y - pc.voidPos.y) - (rad + pc.voidRadiusRatio);
+    if (clearance < 0) worstOverlap = Math.min(worstOverlap, clearance);
+    if (clearance < minClearance) minClearance = clearance;
+  });
+  let rimFit = 1.0 - Math.abs(r - maxVoidD * 0.84) * 1.1;
+  return worstOverlap * 8.0 + Math.min(minClearance, 0.22) * 2.2 + rimFit * 0.45;
+}
+
 function sampleGoldenVoidPoint(existingPieces, preferredAngle, rad = 0.18, monolithRadiusRatio = 0.74) {
   let maxVoidD = Math.max(0.02, monolithRadiusRatio - rad - 0.01);
-  let bestPt = clampVoidInsideMonolith(
-    new Point(Math.cos(preferredAngle) * maxVoidD * 0.65, Math.sin(preferredAngle) * maxVoidD * 0.65),
-    rad,
-    monolithRadiusRatio
-  );
+  let fallback = new Point(Math.cos(preferredAngle) * maxVoidD * 0.65, Math.sin(preferredAngle) * maxVoidD * 0.65);
+  let bestPt = clampVoidInsideMonolith(fallback, rad, monolithRadiusRatio);
   let bestScore = -999;
-
   for (let trial = 0; trial < 36; trial++) {
     let ang = preferredAngle + randRange(-Math.PI, Math.PI);
-    // Favor clean tangent/near-rim nesting inside the monolith just like packed architectural craters
     let r = randRange(maxVoidD * 0.25, maxVoidD * 0.98);
     let cand = new Point(Math.cos(ang) * r, Math.sin(ang) * r);
-
-    let worstOverlap = 0;
-    let minClearance = 1.0;
-    existingPieces.forEach((pc) => {
-      if (pc.exiting) return;
-      let d = Math.hypot(cand.x - pc.voidPos.x, cand.y - pc.voidPos.y);
-      let clearance = d - (rad + pc.voidRadiusRatio);
-      if (clearance < 0) worstOverlap = Math.min(worstOverlap, clearance);
-      if (clearance < minClearance) minClearance = clearance;
-    });
-
-    // Strongly reward non-overlapping circular cuts strictly inside the monolith!
-    let rimFit = 1.0 - Math.abs(r - maxVoidD * 0.84) * 1.1;
-    let score = worstOverlap * 8.0 + Math.min(minClearance, 0.22) * 2.2 + rimFit * 0.45;
-    if (score > bestScore) {
-      bestScore = score;
-      bestPt = cand;
-    }
+    let score = scoreVoidCandidate(cand, r, existingPieces, rad, maxVoidD);
+    if (score > bestScore) { bestScore = score; bestPt = cand; }
   }
   return clampVoidInsideMonolith(bestPt, rad, monolithRadiusRatio);
 }
@@ -351,64 +344,46 @@ let scaleDeck = [];
 const SMALL_ORB_POOL = [2, 4, 6, 9, 10];       // Spherical radial jewel/pearl Figma orbs
 const LARGE_ORB_POOL = [0, 7, 8, 11, 12, 13];  // Sweeping architectural angular Figma orbs
 
-function nextScaleProfile(forcedTier = null) {
-  let tier = forcedTier;
-  if (!tier) {
-    if (scaleDeck.length === 0) {
-      // Exact 70% LARGE+MEDIUM (3 LARGE + 4 MEDIUM) / 30% SMALL (3 SMALL accent)
-      scaleDeck = [
-        "LARGE", "MEDIUM", "LARGE", "MEDIUM", "SMALL",
-        "LARGE", "MEDIUM", "SMALL", "MEDIUM", "SMALL",
-      ];
-      for (let i = scaleDeck.length - 1; i > 0; i--) {
-        let j = Math.floor(Math.random() * (i + 1));
-        let tmp = scaleDeck[i];
-        scaleDeck[i] = scaleDeck[j];
-        scaleDeck[j] = tmp;
-      }
-      // Prevent back-to-back SMALL pulls so tiny pieces always appear as contrast accents!
-      for (let i = 1; i < scaleDeck.length; i++) {
-        if (scaleDeck[i] === "SMALL" && scaleDeck[i - 1] === "SMALL") {
-          let swapIdx = scaleDeck.findIndex((t, idx) => t !== "SMALL" && Math.abs(idx - i) > 1);
-          if (swapIdx !== -1) {
-            let tmp = scaleDeck[i];
-            scaleDeck[i] = scaleDeck[swapIdx];
-            scaleDeck[swapIdx] = tmp;
-          }
-        }
-      }
-    }
-    tier = scaleDeck.pop();
+function shuffleDeck(deck) {
+  for (let i = deck.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
   }
+  return deck;
+}
 
-  // Strict 1:1 size match (voidRadius === satRadius) so every cutout matches its flying piece exactly!
-  if (tier === "SMALL") {
-    let rad = randRange(0.095, 0.128);
-    return {
-      tier,
-      satRadius: rad,
-      voidRadius: rad,
-      preferCutout: false,
-      orbPool: SMALL_ORB_POOL,
-    };
+function separateConsecutiveSmalls(deck) {
+  for (let i = 1; i < deck.length; i++) {
+    if (deck[i] !== "SMALL" || deck[i - 1] !== "SMALL") continue;
+    let swapIdx = deck.findIndex((t, idx) => t !== "SMALL" && Math.abs(idx - i) > 1);
+    if (swapIdx !== -1) [deck[i], deck[swapIdx]] = [deck[swapIdx], deck[i]];
   }
-  if (tier === "LARGE") {
-    let rad = randRange(0.255, 0.315);
-    return {
-      tier,
-      satRadius: rad,
-      voidRadius: rad,
-      preferCutout: Math.random() < 0.48,
-      orbPool: LARGE_ORB_POOL,
-    };
-  }
-  let rad = randRange(0.175, 0.220);
+}
+
+function refillScaleDeck() {
+  // Exact 70% LARGE+MEDIUM (3 LARGE + 4 MEDIUM) / 30% SMALL (3 SMALL accent)
+  scaleDeck = ["LARGE", "MEDIUM", "LARGE", "MEDIUM", "SMALL", "LARGE", "MEDIUM", "SMALL", "MEDIUM", "SMALL"];
+  shuffleDeck(scaleDeck);
+  separateConsecutiveSmalls(scaleDeck);
+}
+
+const SCALE_TIER_RULES = {
+  SMALL: { minR: 0.095, maxR: 0.128, cutoutProb: 0, orbPool: SMALL_ORB_POOL },
+  LARGE: { minR: 0.255, maxR: 0.315, cutoutProb: 0.48, orbPool: LARGE_ORB_POOL },
+  MEDIUM: { minR: 0.175, maxR: 0.220, cutoutProb: 0.65, orbPool: null },
+};
+
+function nextScaleProfile(forcedTier = null) {
+  if (!forcedTier && scaleDeck.length === 0) refillScaleDeck();
+  let tier = forcedTier || scaleDeck.pop();
+  let rule = SCALE_TIER_RULES[tier] || SCALE_TIER_RULES.MEDIUM;
+  let rad = randRange(rule.minR, rule.maxR);
   return {
-    tier: "MEDIUM",
+    tier: SCALE_TIER_RULES[tier] ? tier : "MEDIUM",
     satRadius: rad,
     voidRadius: rad,
-    preferCutout: Math.random() < 0.65,
-    orbPool: null,
+    preferCutout: rule.cutoutProb > 0 && Math.random() < rule.cutoutProb,
+    orbPool: rule.orbPool,
   };
 }
 
@@ -456,163 +431,56 @@ function pickOrbSpecForProfile(profile) {
 //   5. Exact-vertex dark pinning anchor locked mathematically onto Layer 2's angular apex + 2nd anchor below sphere
 //   6. Translucent 3D Top-Left Pearl Sphere (~57% alpha) straddling the primary dividing seam
 //   7. Soft 30% translucent lower-core radial shadow disc balancing the composition
+const MONOLITH_SPECS = {
+  ANG_MAIN:    { type: 0, lumA: 0.89, lumB: 0.20, focal: [0, 0] },
+  ANG_REV:     { type: 0, lumA: 0.18, lumB: 0.84, focal: [0, 0] },
+  RAD_FROST:   { type: 2, lumA: 0.00, lumB: 0.85, focal: [0, 0] },
+  RAD_VEIL:    { type: 2, lumA: 0.00, lumB: 1.00, focal: [0, 0] },
+  RAD_CORE:    { type: 2, lumA: 0.51, lumB: 0.06, focal: [0, 0] },
+  DARK_ANCHOR: { type: 1, lumA: 0.06, lumB: 0.00, focal: [0, 0] },
+  PEARL_3D:    { type: 3, lumA: 0.74, lumB: 0.02, focal: [-0.23, -0.41] },
+};
+
+const MONOLITH_LAYER_GRAMMAR = [
+  { spec: "ANG_MAIN", r: [1.01, 1.01], pos: "origin", rot: "axis", alpha: [0.86, 0.92] },
+  { spec: "ANG_MAIN", r: [0.47, 0.52], pos: "tangent", ang: [-1.72, -1.42], rot: [-2.55, -2.15], alpha: [0.74, 0.82] },
+  { spec: "ANG_MAIN", r: [0.47, 0.52], pos: "tangent", ang: [2.15, 2.50], rot: [0.75, 1.15], alpha: [0.80, 0.88] },
+  { spec: "RAD_FROST", r: [0.47, 0.53], pos: "jitter", rot: "zero", alpha: [0.58, 0.66] },
+  { spec: "RAD_VEIL", r: [0.59, 0.66], pos: "tangent", ang: [0.42, 0.72], rot: "zero", alpha: [0.12, 0.18] },
+  { spec: "RAD_FROST", r: [0.67, 0.74], pos: "tangent", ang: [2.90, 3.25], rot: "zero", alpha: [0.36, 0.44] },
+  { spec: "RAD_CORE", r: [0.22, 0.27], pos: "radius", ang: [-1.72, -1.42], rot: "zero", alpha: [0.27, 0.34] },
+  { spec: "DARK_ANCHOR", r: [0.10, 0.12], pos: "polar", ang: [-0.82, -0.56], dist: [0.60, 0.68], rot: "axis", alpha: [0.48, 0.56] },
+  { spec: "DARK_ANCHOR", r: [0.10, 0.12], pos: "apex2", rot: "axis", alpha: [0.48, 0.56] },
+  { spec: "PEARL_3D", r: [0.235, 0.27], pos: "polar", ang: [-0.08, 0.10], dist: [0.46, 0.53], rot: "local", alpha: [0.54, 0.62] },
+  { spec: "ANG_REV", r: [0.40, 0.45], pos: "polar", ang: [2.82, 3.12], dist: [0.39, 0.46], rot: [1.05, 1.38], alpha: [0.54, 0.62] },
+];
+
+function resolveLayerPosition(def, rRatio, axisRad, mirror, layers) {
+  if (def.pos === "origin") return { nx: 0, ny: 0 };
+  if (def.pos === "jitter") return { nx: randRange(-0.025, 0.025), ny: randRange(-0.025, 0.025) };
+  if (def.pos === "apex2") return { nx: layers[2].nx, ny: layers[2].ny };
+  let a = axisRad + mirror * randRange(def.ang[0], def.ang[1]);
+  let d = def.pos === "tangent" ? 1.0 - rRatio : def.pos === "radius" ? rRatio : randRange(def.dist[0], def.dist[1]);
+  return { nx: Math.cos(a) * d, ny: Math.sin(a) * d };
+}
+
+function resolveLayerRotation(rotSpec, axisRad, mirror) {
+  if (rotSpec === "axis") return axisRad;
+  if (rotSpec === "zero") return 0;
+  if (rotSpec === "local") return randRange(-0.10, 0.10);
+  return axisRad + mirror * randRange(rotSpec[0], rotSpec[1]);
+}
+
 function buildGenerativeMonolithLayers() {
-  let layers = [];
   let axisRad = randRange(0, Math.PI * 2);
   let mirror = pick([-1, 1]);
-
-  const ANG_MAIN = { type: 0, lumA: 0.89, lumB: 0.20, focal: [0, 0] };
-  const ANG_REV  = { type: 0, lumA: 0.18, lumB: 0.84, focal: [0, 0] };
-  const RAD_FROST = { type: 2, lumA: 0.00, lumB: 0.85, focal: [0, 0] };
-  const RAD_VEIL  = { type: 2, lumA: 0.00, lumB: 1.00, focal: [0, 0] };
-  const RAD_CORE  = { type: 2, lumA: 0.51, lumB: 0.06, focal: [0, 0] };
-  const DARK_ANCHOR = { type: 1, lumA: 0.06, lumB: 0.00, focal: [0, 0] };
-  const PEARL_3D  = { type: 3, lumA: 0.74, lumB: 0.02, focal: [-0.23, -0.41] };
-
-  // Helper: convert Frame 10 local polar offset (angOffset from axisRad, dist) into (nx, ny)
-  function ptPolar(angOff, dist) {
-    let a = axisRad + mirror * angOff;
-    return { nx: Math.cos(a) * dist, ny: Math.sin(a) * dist, ang: a };
+  let layers = [];
+  for (let def of MONOLITH_LAYER_GRAMMAR) {
+    let rRatio = randRange(def.r[0], def.r[1]);
+    let pos = resolveLayerPosition(def, rRatio, axisRad, mirror, layers);
+    let rot = resolveLayerRotation(def.rot, axisRad, mirror);
+    layers.push({ spec: MONOLITH_SPECS[def.spec], nx: pos.nx, ny: pos.ny, rRatio, rot, alpha: randRange(def.alpha[0], def.alpha[1]), mode: "BLEND" });
   }
-
-  // Layer 0 — Master Angular Base (r = 1.00R, alpha ~0.88..0.92, sharp light/dark dividing horizon along axisRad!)
-  layers.push({
-    spec: ANG_MAIN,
-    nx: 0,
-    ny: 0,
-    rRatio: 1.01,
-    rot: axisRad,
-    alpha: randRange(0.86, 0.92),
-    mode: "BLEND",
-  });
-
-  // Layer 1 — Half-Radius Tangent Angular Disc #1 (Frame 10 Ellipse 10: r ~0.50R, d = 1 - r, alpha ~0.74..0.82)
-  let r1 = randRange(0.47, 0.52);
-  let p1 = ptPolar(randRange(-1.72, -1.42), 1.0 - r1);
-  layers.push({
-    spec: ANG_MAIN,
-    nx: p1.nx,
-    ny: p1.ny,
-    rRatio: r1,
-    rot: axisRad + mirror * randRange(-2.55, -2.15),
-    alpha: randRange(0.74, 0.82),
-    mode: "BLEND",
-  });
-
-  // Layer 2 — Half-Radius Tangent Angular Disc #2 (Frame 10 Ellipse 11: r ~0.50R, d = 1 - r, alpha ~0.80..0.88)
-  let r2 = randRange(0.47, 0.52);
-  let p2 = ptPolar(randRange(2.15, 2.50), 1.0 - r2);
-  layers.push({
-    spec: ANG_MAIN,
-    nx: p2.nx,
-    ny: p2.ny,
-    rRatio: r2,
-    rot: axisRad + mirror * randRange(0.75, 1.15),
-    alpha: randRange(0.80, 0.88),
-    mode: "BLEND",
-  });
-
-  // Layer 3 — Central Dark-Core -> Bright-Rim Frosted Radial Halo (Frame 10 Ellipse 9: r ~0.50R, d ~0, alpha ~0.58..0.66)
-  layers.push({
-    spec: RAD_FROST,
-    nx: randRange(-0.025, 0.025),
-    ny: randRange(-0.025, 0.025),
-    rRatio: randRange(0.47, 0.53),
-    rot: 0,
-    alpha: randRange(0.58, 0.66),
-    mode: "BLEND",
-  });
-
-  // Layer 4 — Whisper-Sheer Tangent Ghost Radial Veil (Frame 10 Ellipse 12: r ~0.63R, d = 1 - r, alpha ~0.12..0.18)
-  let r4 = randRange(0.59, 0.66);
-  let p4 = ptPolar(randRange(0.42, 0.72), 1.0 - r4);
-  layers.push({
-    spec: RAD_VEIL,
-    nx: p4.nx,
-    ny: p4.ny,
-    rRatio: r4,
-    rot: 0,
-    alpha: randRange(0.12, 0.18),
-    mode: "BLEND",
-  });
-
-  // Layer 5 — Large Opposite-Side Frosted Radial Shell (Frame 10 Ellipse 13: r ~0.71R, d = 1 - r, alpha ~0.36..0.44)
-  let r5 = randRange(0.67, 0.74);
-  let p5 = ptPolar(randRange(2.90, 3.25), 1.0 - r5);
-  layers.push({
-    spec: RAD_FROST,
-    nx: p5.nx,
-    ny: p5.ny,
-    rRatio: r5,
-    rot: 0,
-    alpha: randRange(0.36, 0.44),
-    mode: "BLEND",
-  });
-
-  // Layer 6 — Soft Lower-Core Translucent Shadow Disc (Frame 10 Ellipse 9: r ~0.25R, d = r, alpha ~0.27..0.34)
-  let r6 = randRange(0.22, 0.27);
-  let p6 = ptPolar(randRange(-1.72, -1.42), r6);
-  layers.push({
-    spec: RAD_CORE,
-    nx: p6.nx,
-    ny: p6.ny,
-    rRatio: r6,
-    rot: 0,
-    alpha: randRange(0.27, 0.34),
-    mode: "BLEND",
-  });
-
-  // Layer 7 — Translucent Dark Pinning Anchor #1 (Frame 10 Ellipse 9: r ~0.11R, d ~0.65R, alpha ~0.48..0.56)
-  let r7 = randRange(0.10, 0.12);
-  let p7 = ptPolar(randRange(-0.82, -0.56), randRange(0.60, 0.68));
-  layers.push({
-    spec: DARK_ANCHOR,
-    nx: p7.nx,
-    ny: p7.ny,
-    rRatio: r7,
-    rot: axisRad,
-    alpha: randRange(0.48, 0.56),
-    mode: "BLEND",
-  });
-
-  // Layer 8 — Translucent Dark Pinning Anchor #2 LOCKED AT EXACT APEX OF LAYER 2 (Frame 10 Ellipse 14!)
-  let r8 = randRange(0.10, 0.12);
-  layers.push({
-    spec: DARK_ANCHOR,
-    nx: p2.nx,
-    ny: p2.ny,
-    rRatio: r8,
-    rot: axisRad,
-    alpha: randRange(0.48, 0.56),
-    mode: "BLEND",
-  });
-
-  // Layer 9 — 57% Translucent 3D Top-Left Pearl Sphere straddling the primary seam (Frame 10 Ellipse 10!)
-  let r9 = randRange(0.235, 0.27);
-  let p9 = ptPolar(randRange(-0.08, 0.10), randRange(0.46, 0.53));
-  layers.push({
-    spec: PEARL_3D,
-    nx: p9.nx,
-    ny: p9.ny,
-    rRatio: r9,
-    rot: randRange(-0.10, 0.10), // Preserves Framework Section 10.2 Top-Left diffuse light!
-    alpha: randRange(0.54, 0.62),
-    mode: "BLEND",
-  });
-
-  // Layer 10 — Reversed Angular Top Blade (Frame 10 Ellipse 9: r ~0.43R, d ~0.43R, 0.18 -> 0.84, alpha ~0.54..0.62)
-  let r10 = randRange(0.40, 0.45);
-  let p10 = ptPolar(randRange(2.82, 3.12), randRange(0.39, 0.46));
-  layers.push({
-    spec: ANG_REV,
-    nx: p10.nx,
-    ny: p10.ny,
-    rRatio: r10,
-    rot: axisRad + mirror * randRange(1.05, 1.38),
-    alpha: randRange(0.54, 0.62),
-    mode: "BLEND",
-  });
-
   return layers;
 }
 
@@ -632,12 +500,14 @@ class FrameworkInputController {
     this.prevU = null;
     this.prevV = null;
     this.bounds = { left: 0, top: 0, width: 1, height: 1 };
+    this.initSmoothingState();
+  }
 
+  initSmoothingState() {
     this.fgX = 0;
     this.fgY = 0;
     this.bgX = 0;
     this.bgY = 0;
-
     this.speedWindow = buildArray(SPEED_WINDOW, () => 0);
     this.intensity = 0;
     this.harmony = 0.60;
@@ -673,63 +543,48 @@ class FrameworkInputController {
     this.resetSpeedSample();
   }
 
+  samplePointerStep(dt, isDragging) {
+    if (!this.pointerInside || dt <= 0) {
+      this.idleSec += dt;
+      return { targetX: 0, targetY: 0, speed: 0 };
+    }
+    let u = clamp01((this.rawClientX - this.bounds.left) / this.bounds.width);
+    let v = clamp01((this.rawClientY - this.bounds.top) / this.bounds.height);
+    let speed = this.prevU !== null && this.prevV !== null ? Math.hypot(u - this.prevU, v - this.prevV) / dt : 0;
+    this.prevU = u;
+    this.prevV = v;
+    this.idleSec = speed > 0.015 || isDragging ? 0 : this.idleSec + dt;
+    return { targetX: 2 * u - 1, targetY: 2 * v - 1, speed };
+  }
+
+  updateParallax(targetX, targetY, dt) {
+    if (!canHover || reducedMotion) {
+      this.fgX = this.fgY = this.bgX = this.bgY = 0;
+      return;
+    }
+    let fgTau = this.pointerInside ? DU.TAU_FG_MS : DU.TAU_BG_MS;
+    this.fgX = damp(this.fgX, targetX, dt, fgTau);
+    this.fgY = damp(this.fgY, targetY, dt, fgTau);
+    this.bgX = damp(this.bgX, targetX, dt, DU.TAU_BG_MS);
+    this.bgY = damp(this.bgY, targetY, dt, DU.TAU_BG_MS);
+  }
+
+  updateDynamicFields(dt, isDragging) {
+    let isExploring = this.pointerInside && (this.intensity > 0.03 || isDragging);
+    let activeAmp = DU.NOISE_AMP_IDLE + (DU.NOISE_AMP_ACTIVE - DU.NOISE_AMP_IDLE) * clamp01(this.intensity * 1.4 + (isDragging ? 0.45 : 0));
+    let targetNoise = reducedMotion ? 0 : isExploring ? activeAmp : DU.NOISE_AMP_IDLE;
+    this.noiseAmpPx = damp(this.noiseAmpPx, targetNoise, dt, DU.STATE_MS * 0.5);
+    let targetHarmony = this.intensity > 0.52 ? 0.12 : (this.pointerInside && this.intensity > 0.02) || isDragging ? 1.0 : this.idleSec > 6.0 ? 0.36 : 0.64;
+    this.harmony = damp(this.harmony, targetHarmony, dt, DU.STATE_MS * 2.2);
+  }
+
   update(rawDtSec, isDragging) {
     let dt = Math.max(0, rawDtSec);
-    let targetNormX = 0;
-    let targetNormY = 0;
-    let speedNormPerSec = 0;
-
-    if (this.pointerInside && dt > 0) {
-      let u = clamp01((this.rawClientX - this.bounds.left) / this.bounds.width);
-      let v = clamp01((this.rawClientY - this.bounds.top) / this.bounds.height);
-      targetNormX = 2 * u - 1;
-      targetNormY = 2 * v - 1;
-
-      if (this.prevU !== null && this.prevV !== null) {
-        let distNorm = Math.hypot(u - this.prevU, v - this.prevV);
-        speedNormPerSec = distNorm / dt;
-      }
-      this.prevU = u;
-      this.prevV = v;
-
-      if (speedNormPerSec > 0.015 || isDragging) this.idleSec = 0;
-      else this.idleSec += dt;
-    } else {
-      this.idleSec += dt;
-    }
-
-    processArray(this.speedWindow, speedNormPerSec, SPEED_WINDOW);
-    let maSpeed = mean(this.speedWindow);
-    let intensityTarget = clamp01(maSpeed / DU.SPEED_CAP_NORM_S);
-    this.intensity = damp(this.intensity, intensityTarget, dt, DU.TAU_SPEED_MS);
-
-    let fgTau = this.pointerInside ? DU.TAU_FG_MS : DU.TAU_BG_MS;
-    if (canHover && !reducedMotion) {
-      this.fgX = damp(this.fgX, targetNormX, dt, fgTau);
-      this.fgY = damp(this.fgY, targetNormY, dt, fgTau);
-      this.bgX = damp(this.bgX, targetNormX, dt, DU.TAU_BG_MS);
-      this.bgY = damp(this.bgY, targetNormY, dt, DU.TAU_BG_MS);
-    } else {
-      this.fgX = 0;
-      this.fgY = 0;
-      this.bgX = 0;
-      this.bgY = 0;
-    }
-
-    let isExploring = this.pointerInside && (this.intensity > 0.03 || isDragging);
-    let targetNoiseAmp = reducedMotion
-      ? 0
-      : (isExploring
-          ? DU.NOISE_AMP_IDLE + (DU.NOISE_AMP_ACTIVE - DU.NOISE_AMP_IDLE) * clamp01(this.intensity * 1.4 + (isDragging ? 0.45 : 0))
-          : DU.NOISE_AMP_IDLE);
-    this.noiseAmpPx = damp(this.noiseAmpPx, targetNoiseAmp, dt, DU.STATE_MS * 0.5);
-
-    let targetHarmony;
-    if (this.intensity > 0.52) targetHarmony = 0.12;
-    else if ((this.pointerInside && this.intensity > 0.02) || isDragging) targetHarmony = 1.0;
-    else if (this.idleSec > 6.0) targetHarmony = 0.36;
-    else targetHarmony = 0.64;
-    this.harmony = damp(this.harmony, targetHarmony, dt, DU.STATE_MS * 2.2);
+    let sample = this.samplePointerStep(dt, isDragging);
+    processArray(this.speedWindow, sample.speed, SPEED_WINDOW);
+    this.intensity = damp(this.intensity, clamp01(mean(this.speedWindow) / DU.SPEED_CAP_NORM_S), dt, DU.TAU_SPEED_MS);
+    this.updateParallax(sample.targetX, sample.targetY, dt);
+    this.updateDynamicFields(dt, isDragging);
   }
 
   getFgParallaxPx() {
@@ -779,6 +634,15 @@ class AmbientDriftDot {
   }
 }
 
+function emitDotQuad(x, y, r) {
+  vertex(x - r, y - r, 0);
+  vertex(x + r, y - r, 0);
+  vertex(x + r, y + r, 0);
+  vertex(x - r, y - r, 0);
+  vertex(x + r, y + r, 0);
+  vertex(x - r, y + r, 0);
+}
+
 function drawBatchedDots(dots, bgOff, lum, alpha) {
   if (dots.length === 0 || alpha <= 1) return;
   noStroke();
@@ -786,15 +650,7 @@ function drawBatchedDots(dots, bgOff, lum, alpha) {
   beginShape(TRIANGLES);
   for (let i = 0; i < dots.length; i++) {
     let d = dots[i];
-    let x = d.x + bgOff.x;
-    let y = d.y + bgOff.y;
-    let r = d.size * 0.5;
-    vertex(x - r, y - r, 0);
-    vertex(x + r, y - r, 0);
-    vertex(x + r, y + r, 0);
-    vertex(x - r, y - r, 0);
-    vertex(x + r, y + r, 0);
-    vertex(x - r, y + r, 0);
+    emitDotQuad(d.x + bgOff.x, d.y + bgOff.y, d.size * 0.5);
   }
   endShape();
 }
@@ -812,47 +668,54 @@ let nextPieceId = 1;
 class CarvedPiece {
   constructor(opts) {
     this.id = nextPieceId++;
+    this.initGeometry(opts);
+    this.initVisualState(opts);
+    this.initLifecycle(opts);
+    this.trace = this.initTrace(opts.tracePoints);
+  }
+
+  initGeometry(opts) {
     this.scaleTier = opts.scaleTier || "MEDIUM";
     this.satRadiusRatio = opts.satRadiusRatio ?? opts.radiusRatio;
     this.voidRadiusRatio = opts.voidRadiusRatio ?? opts.radiusRatio;
     this.radiusRatio = this.satRadiusRatio;
-
     this.voidPos = new Point(opts.vx, opts.vy);
     this.startPos = new Point(opts.px, opts.py);
     this.targetPos = clampToSafeNorm(opts.tx, opts.ty, this.satRadiusRatio);
     this.pos = new Point(opts.px, opts.py);
+  }
 
+  initVisualState(opts) {
+    this.seed = randRange(2, 95);
+    this.phase = randRange(0, Math.PI * 2);
+    this.orbRotOffset = randRange(0, Math.PI * 2);
+    this.satRotOffset = randRange(-0.35, 0.35);
+    this.satOrbSpec = opts.satOrbSpec || FIGMA_ORB_SPECS[0];
+    this.coreOrbSpec = opts.coreOrbSpec || FIGMA_ORB_SPECS[6];
+    this.useRealCutout = Boolean(opts.useRealCutout);
+    this.cutoutCache = null;
+    this.cutoutCacheKey = "";
+    this.layerAlpha = randRange(0.66, 0.82);
+  }
+
+  initLifecycle(opts) {
     this.createdAtMs = opts.createdAtMs;
     this.isSynthesized = Boolean(opts.isSynthesized);
     this.synthAtMs = this.isSynthesized ? (opts.synthAtMs ?? opts.createdAtMs) : null;
     this.vitality = this.isSynthesized ? 1.0 : 0.0;
     this.hoverAmount = 0.0;
     this.isGrabbed = false;
-
-    this.seed = randRange(2, 95);
-    this.phase = randRange(0, Math.PI * 2);
-    this.orbRotOffset = randRange(0, Math.PI * 2);
-    this.satRotOffset = randRange(-0.35, 0.35);
-
-    // Analytic Figma Orb Specs (rendered on GPU at infinite resolution — 0 pixelation, 0 banding!)
-    this.satOrbSpec = opts.satOrbSpec || FIGMA_ORB_SPECS[0];
-    this.coreOrbSpec = opts.coreOrbSpec || FIGMA_ORB_SPECS[6];
-    this.useRealCutout = Boolean(opts.useRealCutout);
-    // Individual translucency per piece (NEVER 100% opaque — creates crisp overlapping architectural planes!)
-    this.layerAlpha = randRange(0.66, 0.82);
-
     this.exiting = false;
     this.exitStartMs = 0;
+  }
 
+  initTrace(tracePoints) {
     this.followsTrace = Math.hypot(this.startPos.x - this.voidPos.x, this.startPos.y - this.voidPos.y) < 0.02;
-    if (opts.tracePoints && opts.tracePoints.length >= 2) {
-      let smoothed = smoothPointPath(opts.tracePoints, 2);
-      smoothed[0] = new Point(this.voidPos.x, this.voidPos.y);
-      smoothed[smoothed.length - 1] = new Point(this.targetPos.x, this.targetPos.y);
-      this.trace = smoothed;
-    } else {
-      this.trace = this.buildCurvedTrace(this.voidPos, this.targetPos);
-    }
+    if (!tracePoints || tracePoints.length < 2) return this.buildCurvedTrace(this.voidPos, this.targetPos);
+    let smoothed = smoothPointPath(tracePoints, 2);
+    smoothed[0] = new Point(this.voidPos.x, this.voidPos.y);
+    smoothed[smoothed.length - 1] = new Point(this.targetPos.x, this.targetPos.y);
+    return smoothed;
   }
 
   awakenCreation(activeMs) {
@@ -905,31 +768,30 @@ class CarvedPiece {
   }
 
   dispose() {
-    // Analytic vector specs require zero raster texture cleanup
+    if (this.cutoutCache) {
+      if (typeof this.cutoutCache.remove === "function") this.cutoutCache.remove();
+      this.cutoutCache = null;
+      this.cutoutCacheKey = "";
+    }
+  }
+
+  updateMorphPosition(activeMs) {
+    let eased = easeStandard(clamp01((activeMs - this.createdAtMs) / DU.MORPH_MS));
+    if (this.followsTrace) {
+      let pt = samplePolyline(this.trace, eased);
+      this.pos.x = pt.x;
+      this.pos.y = pt.y;
+    } else {
+      this.pos.x = this.startPos.x + (this.targetPos.x - this.startPos.x) * eased;
+      this.pos.y = this.startPos.y + (this.targetPos.y - this.startPos.y) * eased;
+    }
   }
 
   update(dtSec, activeMs, isHovered) {
-    if (!this.isGrabbed) {
-      let morphP = clamp01((activeMs - this.createdAtMs) / DU.MORPH_MS);
-      let eased = easeStandard(morphP);
-      if (this.followsTrace) {
-        let pt = samplePolyline(this.trace, eased);
-        this.pos.x = pt.x;
-        this.pos.y = pt.y;
-      } else {
-        this.pos.x = this.startPos.x + (this.targetPos.x - this.startPos.x) * eased;
-        this.pos.y = this.startPos.y + (this.targetPos.y - this.startPos.y) * eased;
-      }
-    }
-
-    // Smooth hover feedback (Framework FEEDBACK_MS = 160ms)
+    if (!this.isGrabbed) this.updateMorphPosition(activeMs);
     this.hoverAmount = damp(this.hoverAmount, isHovered || this.isGrabbed ? 1 : 0, dtSec, DU.FEEDBACK_MS);
-
-    // Creation vitality rises smoothly right as the eccentric synthesis wave blooms
     if (this.isSynthesized && this.synthAtMs !== null) {
-      let synthElapsed = activeMs - this.synthAtMs;
-      let bloomDelayMs = DU.STAGGER_MS;
-      this.vitality = easeEnter(clamp01((synthElapsed - bloomDelayMs) / DU.ARTWORK_MS));
+      this.vitality = easeEnter(clamp01((activeMs - this.synthAtMs - DU.STAGGER_MS) / DU.ARTWORK_MS));
     } else {
       this.vitality = 0.0;
     }
@@ -938,83 +800,52 @@ class CarvedPiece {
   getRenderedSatellitePos(activeSec, fgParallax, noiseAmpPx) {
     let baseX = this.pos.x * rScale;
     let baseY = this.pos.y * rScale;
-    if (this.isGrabbed) {
-      return new Point(baseX, baseY);
-    }
+    if (this.isGrabbed) return new Point(baseX, baseY);
     let org = organicOffset(baseX, baseY, activeSec, noiseAmpPx, 240 + this.seed * 0.5);
     let sec = clampVector(fgParallax.x + org.x, fgParallax.y + org.y, DU.SECONDARY_BUDGET_PX * getNarrowScale());
     return new Point(baseX + sec.x, baseY + sec.y);
   }
 
+  drawRebornCore(vx, vy, vr, monoR, overallBloom, activeSec, exitAlpha) {
+    if (!this.coreOrbSpec) return;
+    let slowSpin = reducedMotion ? 0 : activeSec * ((DU.ROT_DEG_S * 0.35 * Math.PI) / 180);
+    let rot = this.coreOrbSpec.type === 3 ? 0 : this.orbRotOffset + slowSpin;
+    let coreAlpha = clampRange(this.layerAlpha + 0.06, 0.70, 0.84) * easeEnter(overallBloom) * exitAlpha;
+    drawAnalyticOrb(this.coreOrbSpec, vx, vy, vr * overallBloom, rot, coreAlpha, 0, 0, monoR, "BLEND");
+  }
+
   drawVoidAndRebirth(activeMs, activeSec, breathScale, fgOffset, entryAlpha) {
     let exitAlpha = this.getExitOpacity(activeMs) * entryAlpha;
     if (exitAlpha <= 0.01) return;
-
-    // Locked dead-center at (0, 0) & fixed radius to match the stationary central monolith!
-    let ox = this.voidPos.x * rScale;
-    let oy = this.voidPos.y * rScale;
-    let vx = ox;
-    let vy = oy;
+    let vx = this.voidPos.x * rScale;
+    let vy = this.voidPos.y * rScale;
     let vr = this.voidRadiusRatio * rScale;
     let monoR = stage.monolithRadiusRatio * rScale;
-
-    let bloomElapsed = this.isSynthesized && this.synthAtMs !== null
-      ? activeMs - (this.synthAtMs + DU.STAGGER_MS)
-      : -1;
+    let bloomElapsed = this.isSynthesized && this.synthAtMs !== null ? activeMs - (this.synthAtMs + DU.STAGGER_MS) : -1;
     let overallBloom = bloomElapsed > 0 ? easeStandard(bloomElapsed / DU.MORPH_MS) : 0;
-
-    // 1. Carved dark void strictly clipped INSIDE monolith — gently fades out as the reborn circle fills 100% of it!
     let voidReveal = easeEnter(clamp01((activeMs - this.createdAtMs) / DU.FEEDBACK_MS));
     let voidDissolve = overallBloom > 0.65 ? 1.0 - easeStandard(clamp01((overallBloom - 0.65) / 0.35)) : 1.0;
-    if (voidDissolve > 0.01) {
-      drawVoidDisc(vx, vy, vr, 0.84 * voidReveal * voidDissolve * exitAlpha, ox, oy, monoR);
-    }
+    if (voidDissolve > 0.01) drawVoidDisc(vx, vy, vr, 0.84 * voidReveal * voidDissolve * exitAlpha, vx, vy, monoR);
+    if (overallBloom > 0.01) this.drawRebornCore(vx, vy, vr, monoR, overallBloom, activeSec, exitAlpha);
+  }
 
-    if (!this.isSynthesized || this.synthAtMs === null || overallBloom <= 0.01) {
-      return;
-    }
-
-    // 2. CREATION: Reborn circle expands smoothly from 0 -> 100% of the carved void (kín hoàn toàn phần đen!)
-    if (this.coreOrbSpec) {
-      let coreR = vr * overallBloom;
-      let slowSpin = reducedMotion ? 0 : activeSec * ((DU.ROT_DEG_S * 0.35 * Math.PI) / 180);
-      let rot = this.coreOrbSpec.type === 3 ? 0 : this.orbRotOffset + slowSpin;
-      let coreAlpha = clampRange(this.layerAlpha + 0.06, 0.70, 0.84) * easeEnter(overallBloom) * exitAlpha;
-      drawAnalyticOrb(this.coreOrbSpec, vx, vy, coreR, rot, coreAlpha, 0, 0, monoR, "BLEND");
-    }
+  drawSatelliteOrb(sat, sr, activeSec, presence) {
+    let spin = reducedMotion ? 0 : activeSec * ((DU.ROT_DEG_S * 0.25 * Math.PI) / 180);
+    let rot = this.satOrbSpec.type === 3 ? 0 : this.orbRotOffset + spin;
+    drawAnalyticOrb(this.satOrbSpec, sat.x, sat.y, sr, rot, presence, sat.x, sat.y, sr, "EXCLUSION");
   }
 
   drawTraceAndSatellite(activeMs, activeSec, breathScale, fgParallax, fgOffset, noiseAmpPx, entryAlpha) {
     let exitAlpha = this.getExitOpacity(activeMs) * entryAlpha;
     if (exitAlpha <= 0.01) return;
-
     let sat = this.getRenderedSatellitePos(activeSec, fgParallax, noiseAmpPx);
     let sr = this.satRadiusRatio * rScale * breathScale;
-    // Individual translucency per layer (never 100% opaque -> crisp multi-plane overlap!)
     let presence = clampRange(this.layerAlpha + (this.isSynthesized ? 0.05 : this.hoverAmount * 0.08), 0.64, 0.86) * exitAlpha;
-    let morphP = clamp01((activeMs - this.createdAtMs) / DU.MORPH_MS);
-    let monoR = stage.monolithRadiusRatio * rScale;
-
     if (this.useRealCutout && stage && stage.monolithLayers) {
-      let rot = this.satRotOffset * easeStandard(morphP);
-      drawRealCutoutComposite(
-        stage.monolithLayers,
-        this.voidPos.x * rScale,
-        this.voidPos.y * rScale,
-        monoR,
-        sat.x,
-        sat.y,
-        sr,
-        rot,
-        presence,
-        "EXCLUSION"
-      );
+      let rot = this.satRotOffset * easeStandard(clamp01((activeMs - this.createdAtMs) / DU.MORPH_MS));
+      drawRealCutoutComposite(stage.monolithLayers, this.voidPos.x * rScale, this.voidPos.y * rScale, stage.monolithRadiusRatio * rScale, sat.x, sat.y, sr, rot, presence, "EXCLUSION", this);
     } else if (this.satOrbSpec) {
-      let rot =
-        this.satOrbSpec.type === 3
-          ? 0
-          : this.orbRotOffset + (reducedMotion ? 0 : activeSec * ((DU.ROT_DEG_S * 0.25 * Math.PI) / 180));
-      drawAnalyticOrb(this.satOrbSpec, sat.x, sat.y, sr, rot, presence, sat.x, sat.y, sr, "EXCLUSION");
+      this.drawSatelliteOrb(sat, sr, activeSec, presence);
     }
   }
 }
@@ -1139,7 +970,9 @@ void main() {
 let voidShader = null;
 let orbShader = null;
 let cutoutFbo = null;
-const CUTOUT_FBO_SIZE = 1536;
+let monolithFbo = null;
+let monolithFboKey = "";
+const CUTOUT_FBO_SIZE = 512;
 let currentDpr = 1;
 let inputCtrl = null;
 let stage = null;
@@ -1166,24 +999,16 @@ let liveUseRealCutout = false;
 let liveSatOrbSpec = null;
 let dragStartActiveSec = 0;
 
-function drawAnalyticOrb(spec, cx, cy, radius, rotRad, alpha01, clipX, clipY, clipR, mode = "BLEND", dprOverride = null) {
-  if (!spec || radius <= 1.2 || alpha01 <= 0.008 || !orbShader) return;
-  let dxClip = cx - clipX;
-  let dyClip = cy - clipY;
-  if (Math.hypot(dxClip, dyClip) > radius + clipR + 4) return; // Fast cull outside clip circle
+function drawShaderQuad(pad) {
+  beginShape(TRIANGLE_FAN);
+  vertex(-pad, -pad, 0);
+  vertex(pad, -pad, 0);
+  vertex(pad, pad, 0);
+  vertex(-pad, pad, 0);
+  endShape();
+}
 
-  let pad = radius + 3.0;
-  push();
-  clearDepth();
-  translate(cx, cy, 0);
-  if (mode === "EXCLUSION") {
-    blendMode(EXCLUSION);
-  } else {
-    blendMode(BLEND);
-  }
-  noStroke();
-  fill(255, 200);
-  shader(orbShader);
+function setOrbUniforms(spec, radius, rotRad, alpha01, dxClip, dyClip, clipR, dprOverride) {
   orbShader.setUniform("uRadius", radius);
   orbShader.setUniform("uType", spec.type);
   orbShader.setUniform("uRot", rotRad || 0);
@@ -1194,12 +1019,22 @@ function drawAnalyticOrb(spec, cx, cy, radius, rotRad, alpha01, clipX, clipY, cl
   orbShader.setUniform("uDpr", dprOverride !== null ? dprOverride : currentDpr);
   orbShader.setUniform("uClipOffset", [dxClip, dyClip]);
   orbShader.setUniform("uClipRadius", clipR);
-  beginShape(TRIANGLE_FAN);
-  vertex(-pad, -pad, 0);
-  vertex(pad, -pad, 0);
-  vertex(pad, pad, 0);
-  vertex(-pad, pad, 0);
-  endShape();
+}
+
+function drawAnalyticOrb(spec, cx, cy, radius, rotRad, alpha01, clipX, clipY, clipR, mode = "BLEND", dprOverride = null) {
+  if (!spec || radius <= 1.2 || alpha01 <= 0.008 || !orbShader) return;
+  let dxClip = cx - clipX;
+  let dyClip = cy - clipY;
+  if (Math.hypot(dxClip, dyClip) > radius + clipR + 4) return;
+  push();
+  clearDepth();
+  translate(cx, cy, 0);
+  blendMode(mode === "EXCLUSION" ? EXCLUSION : BLEND);
+  noStroke();
+  fill(255, 200);
+  shader(orbShader);
+  setOrbUniforms(spec, radius, rotRad, alpha01, dxClip, dyClip, clipR, dprOverride);
+  drawShaderQuad(radius + 3.0);
   resetShader();
   blendMode(BLEND);
   pop();
@@ -1216,64 +1051,90 @@ function drawMonolithVectorLayers(layers, monoCenterX, monoCenterY, monoR, clipX
   }
 }
 
-function drawRealCutoutComposite(layers, voidOffX, voidOffY, monoR, satX, satY, sr, rotRad, alpha01, mode = "EXCLUSION") {
-  if (!layers || sr <= 1.5 || alpha01 <= 0.01) return;
-  if (!cutoutFbo) {
-    // Graceful fallback if FBO unavailable
-    push();
-    translate(satX, satY, 0);
-    if (rotRad) rotate(rotRad);
-    drawMonolithVectorLayers(layers, -voidOffX, -voidOffY, monoR, 0, 0, sr, alpha01 * 0.78);
-    pop();
-    return;
-  }
-
-  let halfFbo = CUTOUT_FBO_SIZE * 0.5;
-  let fboClipR = halfFbo * 0.96;
-  let fboScale = fboClipR / Math.max(sr, 1);
-  // Scale AA width inversely with fboScale so small cutouts downsample with exact 1.0 physical-pixel AA!
-  let fboDpr = clampRange((0.90 * Math.max(1, currentDpr)) / Math.max(fboScale, 0.5), 0.025, 4.0);
-
-  cutoutFbo.begin();
-  clear(0, 0, 0, 0);
-  push();
-  ortho(-halfFbo, halfFbo, -halfFbo, halfFbo, -1000, 1000);
-  drawMonolithVectorLayers(
-    layers,
-    -voidOffX * fboScale,
-    -voidOffY * fboScale,
-    monoR * fboScale,
-    0,
-    0,
-    fboClipR,
-    1.0,
-    fboDpr
-  );
-  pop();
-  cutoutFbo.end();
-
-  let stampDiam = (sr * 2.0) / 0.96;
+function stampFboCentered(fbo, x, y, diam, rotRad, alpha01, mode = "BLEND") {
   push();
   clearDepth();
   resetShader();
-  translate(satX, satY, 0);
+  if (x || y) translate(x, y, 0);
   if (rotRad) rotate(rotRad);
-  if (mode === "EXCLUSION") {
-    blendMode(EXCLUSION);
-  } else {
-    blendMode(BLEND);
-  }
+  blendMode(mode === "EXCLUSION" ? EXCLUSION : BLEND);
   tint(255, Math.round(clamp01(alpha01) * 255));
   imageMode(CENTER);
-  image(cutoutFbo, 0, 0, stampDiam, stampDiam);
+  image(fbo, 0, 0, diam, diam);
   noTint();
   blendMode(BLEND);
   pop();
 }
 
+function bakeFboLayers(fbo, size, layers, offX, offY, monoR, baseR) {
+  let halfFbo = size * 0.5;
+  let fboClipR = halfFbo * 0.96;
+  let fboScale = fboClipR / Math.max(baseR, 1);
+  let fboDpr = clampRange((0.90 * Math.max(1, currentDpr)) / Math.max(fboScale, 0.5), 0.025, 4.0);
+  fbo.begin();
+  clear(0, 0, 0, 0);
+  push();
+  ortho(-halfFbo, halfFbo, -halfFbo, halfFbo, -1000, 1000);
+  drawMonolithVectorLayers(layers, offX * fboScale, offY * fboScale, monoR * fboScale, 0, 0, fboClipR, 1.0, fboDpr);
+  pop();
+  fbo.end();
+}
+
+function ensureMonolithFbo(targetSize) {
+  if (monolithFbo && monolithFbo.width === targetSize) return;
+  if (monolithFbo && typeof monolithFbo.remove === "function") monolithFbo.remove();
+  monolithFbo = createFramebuffer({ width: targetSize, height: targetSize, density: 1, antialias: false });
+  monolithFboKey = "";
+}
+
+function renderCachedMonolith(layers, monoR, alpha01) {
+  if (!layers || monoR <= 1.5 || alpha01 <= 0.01) return;
+  let targetSize = Math.min(1024, Math.max(256, Math.ceil((monoR * 2 * currentDpr) / 0.96 / 16) * 16));
+  let key = `${stage ? stage.createdAtMs : 0}_${targetSize}_${Math.round(monoR * 10)}`;
+  ensureMonolithFbo(targetSize);
+  if (monolithFboKey !== key) {
+    bakeFboLayers(monolithFbo, targetSize, layers, 0, 0, monoR, monoR);
+    monolithFboKey = key;
+  }
+  stampFboCentered(monolithFbo, 0, 0, (monoR * 2.0) / 0.96, 0, alpha01, "BLEND");
+}
+
+function resolveCutoutCache(ownerPiece, voidOffX, voidOffY, monoR) {
+  if (!ownerPiece) return { targetFbo: cutoutFbo, fboSize: CUTOUT_FBO_SIZE, needsRender: true };
+  let baseSr = ownerPiece.satRadiusRatio * rScale;
+  let fboSize = Math.min(512, Math.max(192, Math.ceil((baseSr * 2 * currentDpr) / 0.96 / 16) * 16));
+  let key = `${stage ? stage.createdAtMs : 0}_${fboSize}_${Math.round(voidOffX * 10)}_${Math.round(voidOffY * 10)}_${Math.round(monoR * 10)}`;
+  if (!ownerPiece.cutoutCache || ownerPiece.cutoutCache.width !== fboSize) {
+    if (ownerPiece.cutoutCache && typeof ownerPiece.cutoutCache.remove === "function") ownerPiece.cutoutCache.remove();
+    ownerPiece.cutoutCache = createFramebuffer({ width: fboSize, height: fboSize, density: 1, antialias: false });
+    ownerPiece.cutoutCacheKey = "";
+  }
+  let needsRender = ownerPiece.cutoutCacheKey !== key;
+  ownerPiece.cutoutCacheKey = key;
+  return { targetFbo: ownerPiece.cutoutCache, fboSize, needsRender };
+}
+
+function drawCutoutFallback(layers, voidOffX, voidOffY, monoR, satX, satY, sr, rotRad, alpha01) {
+  push();
+  translate(satX, satY, 0);
+  if (rotRad) rotate(rotRad);
+  drawMonolithVectorLayers(layers, -voidOffX, -voidOffY, monoR, 0, 0, sr, alpha01 * 0.78);
+  pop();
+}
+
+function drawRealCutoutComposite(layers, voidOffX, voidOffY, monoR, satX, satY, sr, rotRad, alpha01, mode = "EXCLUSION", ownerPiece = null) {
+  if (!layers || sr <= 1.5 || alpha01 <= 0.01) return;
+  if (!cutoutFbo) return drawCutoutFallback(layers, voidOffX, voidOffY, monoR, satX, satY, sr, rotRad, alpha01);
+  let cache = resolveCutoutCache(ownerPiece, voidOffX, voidOffY, monoR);
+  if (cache.needsRender) {
+    let bakeSr = ownerPiece ? ownerPiece.satRadiusRatio * rScale : sr;
+    bakeFboLayers(cache.targetFbo, cache.fboSize, layers, -voidOffX, -voidOffY, monoR, bakeSr);
+  }
+  stampFboCentered(cache.targetFbo, satX, satY, (sr * 2.0) / 0.96, rotRad, alpha01, mode);
+}
+
 function drawVoidDisc(px, py, radius, alpha01, offsetX = 0, offsetY = 0, monoRadius = 99999) {
   if (radius <= 1.2 || alpha01 <= 0.01 || !voidShader) return;
-  let pad = radius + 3.0;
   push();
   clearDepth();
   translate(px, py, 0);
@@ -1286,12 +1147,7 @@ function drawVoidDisc(px, py, radius, alpha01, offsetX = 0, offsetY = 0, monoRad
   voidShader.setUniform("uDpr", currentDpr);
   voidShader.setUniform("uVoidOffset", [offsetX, offsetY]);
   voidShader.setUniform("uMonoRadius", monoRadius);
-  beginShape(TRIANGLE_FAN);
-  vertex(-pad, -pad, 0);
-  vertex(pad, -pad, 0);
-  vertex(pad, pad, 0);
-  vertex(-pad, pad, 0);
-  endShape();
+  drawShaderQuad(radius + 3.0);
   resetShader();
   pop();
 }
@@ -1303,150 +1159,66 @@ function drawVoidDisc(px, py, radius, alpha01, offsetX = 0, offsetY = 0, monoRad
    applying taught array generation loops and resource cleanup. */
 // ----------------------------------------------------------------------------
 function disposeStage(oldStage) {
+  monolithFboKey = "";
   if (!oldStage) return;
   if (oldStage.pieces) {
     oldStage.pieces.forEach((pc) => pc.dispose());
   }
 }
 
+function buildSeedPiece(i, pieces, pairAngle, monolithRadiusRatio, nowActiveMs) {
+  let rad = i === 2 ? randRange(0.155, 0.19) : randRange(0.135, 0.175);
+  let angHint = i === 0 ? pairAngle - 0.34 : i === 1 ? pairAngle + 0.30 : pairAngle + Math.PI + randRange(-0.28, 0.28);
+  let voidPt = sampleGoldenVoidPoint(pieces, angHint, rad, monolithRadiusRatio);
+  let outAngle = i === 0 ? pairAngle - 0.22 : i === 1 ? pairAngle + 0.24 : pairAngle + Math.PI + randRange(-0.24, 0.24);
+  let outDist = monolithRadiusRatio + rad * (i < 2 ? randRange(0.74, 0.98) : randRange(0.95, 1.24));
+  let satPt = clampToSafeNorm(Math.cos(outAngle) * outDist, Math.sin(outAngle) * outDist, rad);
+  let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
+  let satOrbSpec = i === 1 ? FIGMA_ORB_SPECS[pick(PEARL_3D_POOL)] : FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
+  return new CarvedPiece({
+    vx: voidPt.x, vy: voidPt.y, px: voidPt.x, py: voidPt.y, tx: satPt.x, ty: satPt.y,
+    radiusRatio: rad, satRadiusRatio: rad, voidRadiusRatio: rad, scaleTier: "MEDIUM",
+    isSynthesized: i < 2, createdAtMs: nowActiveMs + i * DU.STAGGER_MS,
+    synthAtMs: i < 2 ? nowActiveMs + DU.STAGGER_MS : null, satOrbSpec, coreOrbSpec, useRealCutout: i !== 1,
+  });
+}
+
 function createGenerativeStage(nowActiveMs) {
   disposeStage(stage);
-
-  // Official Mode 1: Infinite-Resolution 5-Tier Frame 7 Generative Monolith (Pure GPU Vector!)
-  let mode = 1;
   currentMode = 1;
-  let monolithLayers = buildGenerativeMonolithLayers();
-  let monolithRadiusRatio = MONOLITH_RADIUS_RATIO;
-  let isCircularMonolith = true;
-
-  let haloCount = pick([2, 3]);
   let flowAngle = randRange(0, Math.PI * 2);
-  let monolithBaseRot = randRange(0, Math.PI * 2);
-
-  // Seed 3 compact, well-proportioned pieces (0.14..0.19) gliding smoothly out from the monolith:
-  //   - Keeps >85% of the giant translucent monolith clearly visible & intact!
-  //   - Pieces 0 & 1: Synthesized Creation pair kissing one rim (2 clean rebirth cores, ZERO lines!)
-  //   - Piece 2: Solitary Displaced cutout gliding to opposite rim
   let pieces = [];
-  let bonds = [];
-  let ripples = [];
-  let pairAngle = flowAngle;
-
-  for (let i = 0; i < 3; i++) {
-    let rad = i === 2 ? randRange(0.155, 0.19) : randRange(0.135, 0.175);
-    let angHint =
-      i === 0
-        ? pairAngle - 0.34
-        : i === 1
-        ? pairAngle + 0.30
-        : pairAngle + Math.PI + randRange(-0.28, 0.28);
-    let voidPt = sampleGoldenVoidPoint(pieces, angHint, rad, monolithRadiusRatio);
-
-    let outAngle =
-      i === 0
-        ? pairAngle - 0.22
-        : i === 1
-        ? pairAngle + 0.24
-        : pairAngle + Math.PI + randRange(-0.24, 0.24);
-    let outDist =
-      i < 2
-        ? monolithRadiusRatio + rad * randRange(0.74, 0.98)
-        : monolithRadiusRatio + rad * randRange(0.95, 1.24);
-    let satPt = clampToSafeNorm(Math.cos(outAngle) * outDist, Math.sin(outAngle) * outDist, rad);
-
-    let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
-    let satOrbSpec =
-      i === 1
-        ? FIGMA_ORB_SPECS[pick(PEARL_3D_POOL)]
-        : FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
-    let useRealCutout = i !== 1;
-    let synthesized = i < 2;
-
-    pieces.push(
-      new CarvedPiece({
-        vx: voidPt.x,
-        vy: voidPt.y,
-        px: voidPt.x,
-        py: voidPt.y,
-        tx: satPt.x,
-        ty: satPt.y,
-        radiusRatio: rad,
-        satRadiusRatio: rad,
-        voidRadiusRatio: rad,
-        scaleTier: "MEDIUM",
-        isSynthesized: synthesized,
-        createdAtMs: nowActiveMs + i * DU.STAGGER_MS,
-        synthAtMs: synthesized ? nowActiveMs + DU.STAGGER_MS : null,
-        satOrbSpec,
-        coreOrbSpec,
-        useRealCutout,
-      })
-    );
-  }
-
-  bonds.push({
-    aId: pieces[0].id,
-    bId: pieces[1].id,
-    createdAtMs: nowActiveMs + DU.STAGGER_MS,
-  });
-
-  let dots = buildArray(38, () => new AmbientDriftDot());
+  for (let i = 0; i < 3; i++) pieces.push(buildSeedPiece(i, pieces, flowAngle, MONOLITH_RADIUS_RATIO, nowActiveMs));
   entryStartMs = nowActiveMs;
   lastAutoDisplaceSec = nowActiveMs / 1000;
-
   if (window.Exp3Sound) window.Exp3Sound.playNewPattern();
-
   return {
-    mode,
-    monolithLayers,
-    monolithRadiusRatio,
-    isCircularMonolith,
-    monolithBaseRot,
-    haloCount,
-    flowAngle,
-    pieces,
-    bonds,
-    ripples,
-    dots,
-    createdAtMs: nowActiveMs,
-    pendingIntroCarve: false,
+    mode: 1, monolithLayers: buildGenerativeMonolithLayers(), monolithRadiusRatio: MONOLITH_RADIUS_RATIO,
+    isCircularMonolith: true, monolithBaseRot: randRange(0, Math.PI * 2), haloCount: pick([2, 3]),
+    flowAngle, pieces, bonds: [{ aId: pieces[0].id, bId: pieces[1].id, createdAtMs: nowActiveMs + DU.STAGGER_MS }],
+    ripples: [], dots: buildArray(38, () => new AmbientDriftDot()), createdAtMs: nowActiveMs, pendingIntroCarve: false,
   };
+}
+
+function spawnDisplacedPiece(voidPt, satPt, satRad, voidRad, scaleTier, activeMs, satOrbSpec, useRealCutout) {
+  let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
+  stage.pieces.push(new CarvedPiece({
+    vx: voidPt.x, vy: voidPt.y, px: voidPt.x, py: voidPt.y, tx: satPt.x, ty: satPt.y,
+    radiusRatio: satRad, satRadiusRatio: satRad, voidRadiusRatio: voidRad,
+    scaleTier, isSynthesized: false, createdAtMs: activeMs, satOrbSpec, coreOrbSpec, useRealCutout,
+  }));
+  enforceMaxPieces(activeMs);
 }
 
 function triggerIntroCarve(activeMs) {
   if (!stage) return;
-  // Compact single cue piece (0.125..0.155) leaves >95% of the giant monolith intact!
   let rad = randRange(0.125, 0.155);
-  let angle = stage.flowAngle + randRange(-0.45, 0.45);
-  let voidPt = sampleGoldenVoidPoint(stage.pieces, angle, rad, stage.monolithRadiusRatio);
+  let voidPt = sampleGoldenVoidPoint(stage.pieces, stage.flowAngle + randRange(-0.45, 0.45), rad, stage.monolithRadiusRatio);
   let outAngle = Math.atan2(voidPt.y, voidPt.x) + randRange(-0.18, 0.18);
   let outDist = stage.monolithRadiusRatio + rad * randRange(1.05, 1.38);
   let satPt = clampToSafeNorm(Math.cos(outAngle) * outDist, Math.sin(outAngle) * outDist, rad);
-
-  let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
   let satOrbSpec = FIGMA_ORB_SPECS[pick(SMALL_ORB_POOL) % FIGMA_ORB_SPECS.length];
-  let useRealCutout = Math.random() < 0.60;
-
-  stage.pieces.push(
-    new CarvedPiece({
-      vx: voidPt.x,
-      vy: voidPt.y,
-      px: voidPt.x,
-      py: voidPt.y,
-      tx: satPt.x,
-      ty: satPt.y,
-      radiusRatio: rad,
-      satRadiusRatio: rad,
-      voidRadiusRatio: rad,
-      scaleTier: "SMALL",
-      isSynthesized: false,
-      createdAtMs: activeMs,
-      satOrbSpec,
-      coreOrbSpec,
-      useRealCutout,
-    })
-  );
-  enforceMaxPieces(activeMs);
+  spawnDisplacedPiece(voidPt, satPt, rad, rad, "SMALL", activeMs, satOrbSpec, Math.random() < 0.60);
   if (window.Exp3Sound) window.Exp3Sound.playPull(rad, 0.55);
 }
 
@@ -1454,33 +1226,36 @@ function hasBond(aId, bId) {
   return stage.bonds.some((b) => (b.aId === aId && b.bId === bId) || (b.aId === bId && b.bId === aId));
 }
 
+function upsertSynthesisBond(aId, bId, activeMs) {
+  let existing = stage.bonds.find((b) => (b.aId === aId && b.bId === bId) || (b.aId === bId && b.bId === aId));
+  if (!existing) {
+    stage.bonds.push({ aId, bId, createdAtMs: activeMs, lastRippleMs: activeMs });
+    return true;
+  }
+  if (activeMs - (existing.lastRippleMs || 0) >= 650) existing.lastRippleMs = activeMs;
+  return false;
+}
+
 function triggerSynthesis(pieceA, pieceB, activeMs, activeSec, fgParallax, noiseAmp) {
   if (!pieceA || !pieceB || pieceA.id === pieceB.id) return false;
   let awokeA = pieceA.awakenCreation(activeMs);
   let awokeB = pieceB.awakenCreation(activeMs);
-  let existingBond = stage.bonds.find(
-    (b) => (b.aId === pieceA.id && b.bId === pieceB.id) || (b.aId === pieceB.id && b.bId === pieceA.id)
-  );
-  let isNewBond = !existingBond;
-  let canRippleAgain = !existingBond || activeMs - (existingBond.lastRippleMs || 0) >= 650;
-
-  if (!existingBond) {
-    existingBond = {
-      aId: pieceA.id,
-      bId: pieceB.id,
-      createdAtMs: activeMs,
-      lastRippleMs: activeMs,
-    };
-    stage.bonds.push(existingBond);
-  } else if (canRippleAgain) {
-    existingBond.lastRippleMs = activeMs;
-  }
-
-  if ((awokeA || awokeB || isNewBond) && window.Exp3Sound) {
-    window.Exp3Sound.playConnect(stage.bonds.length);
-  }
-
+  let isNewBond = upsertSynthesisBond(pieceA.id, pieceB.id, activeMs);
+  if ((awokeA || awokeB || isNewBond) && window.Exp3Sound) window.Exp3Sound.playConnect(stage.bonds.length);
   return awokeA || awokeB;
+}
+
+function checkSynthesisPartner(mPos, mR, other, activeSec, fgParallax, noiseAmp) {
+  let oPos = other.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
+  let dSat = Math.hypot(mPos.x - oPos.x, mPos.y - oPos.y);
+  let satThresh = mR + other.satRadiusRatio * rScale + rScale * 0.12;
+  if (dSat <= satThresh) return { partner: other, kind: "satellite", mx: (mPos.x + oPos.x) * 0.5, my: (mPos.y + oPos.y) * 0.5, dist: dSat, thresh: satThresh };
+  if (other.isSynthesized) return null;
+  let vx = other.voidPos.x * rScale;
+  let vy = other.voidPos.y * rScale;
+  let dVoid = Math.hypot(mPos.x - vx, mPos.y - vy);
+  let voidThresh = mR + other.voidRadiusRatio * rScale + rScale * 0.06;
+  return dVoid <= voidThresh ? { partner: other, kind: "void", mx: (mPos.x + vx) * 0.5, my: (mPos.y + vy) * 0.5, dist: dVoid, thresh: voidThresh } : null;
 }
 
 function findSynthesisTargets(movingPiece, activeSec, fgParallax, noiseAmp, fgOffset) {
@@ -1488,98 +1263,41 @@ function findSynthesisTargets(movingPiece, activeSec, fgParallax, noiseAmp, fgOf
   let mPos = movingPiece.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
   let mR = movingPiece.satRadiusRatio * rScale;
   let matches = [];
-
   for (let other of stage.pieces) {
     if (other.id === movingPiece.id || other.exiting) continue;
-
-    // 1. Satellite-to-Satellite proximity (bringing displaced pieces together = Creation!)
-    let oPos = other.getRenderedSatellitePos(activeSec, fgParallax, noiseAmp);
-    let oR = other.satRadiusRatio * rScale;
-    let dSat = Math.hypot(mPos.x - oPos.x, mPos.y - oPos.y);
-    let synthThresh = mR + oR + rScale * 0.12;
-    if (dSat <= synthThresh) {
-      matches.push({ partner: other, kind: "satellite", mx: (mPos.x + oPos.x) * 0.5, my: (mPos.y + oPos.y) * 0.5, dist: dSat, thresh: synthThresh });
-      continue;
-    }
-
-    // 2. Satellite-to-Empty-Void proximity (void locked dead-center on stationary monolith at (0, 0))
-    if (!other.isSynthesized) {
-      let vx = other.voidPos.x * rScale;
-      let vy = other.voidPos.y * rScale;
-      let vR = other.voidRadiusRatio * rScale;
-      let dVoid = Math.hypot(mPos.x - vx, mPos.y - vy);
-      let voidThresh = mR + vR + rScale * 0.06;
-      if (dVoid <= voidThresh) {
-        matches.push({ partner: other, kind: "void", mx: (mPos.x + vx) * 0.5, my: (mPos.y + vy) * 0.5, dist: dVoid, thresh: voidThresh });
-      }
-    }
+    let match = checkSynthesisPartner(mPos, mR, other, activeSec, fgParallax, noiseAmp);
+    if (match) matches.push(match);
   }
   return matches;
 }
 
 function enforceMaxPieces(activeMs) {
   let live = stage.pieces.filter((p) => !p.exiting);
-  if (live.length > MAX_PIECES) {
-    live[0].beginExit(activeMs);
-  }
+  if (live.length > MAX_PIECES) live[0].beginExit(activeMs);
 }
 
 function triggerAutonomousDisplacement(activeMs) {
   let prof = nextScaleProfile();
-  let satRad = prof.satRadius;
-  let voidRad = prof.voidRadius;
   let angle = stage.flowAngle + activeMs * 0.0004 + randRange(-1.1, 1.1);
-  let voidPt = sampleGoldenVoidPoint(stage.pieces, angle, voidRad, stage.monolithRadiusRatio);
-
+  let voidPt = sampleGoldenVoidPoint(stage.pieces, angle, prof.voidRadius, stage.monolithRadiusRatio);
   let outAngle = Math.atan2(voidPt.y, voidPt.x) + randRange(-0.25, 0.25);
-  let outDist = stage.monolithRadiusRatio + satRad * (prof.tier === "LARGE" ? randRange(0.56, 0.82) : randRange(0.90, 1.38));
-  let satPt = clampToSafeNorm(Math.cos(outAngle) * outDist, Math.sin(outAngle) * outDist, satRad);
-
-  let coreOrbSpec = FIGMA_ORB_SPECS[nextFigmaOrbIndex(FIGMA_ORB_SPECS.length)];
-  let satOrbSpec = pickOrbSpecForProfile(prof);
-  let useRealCutout = Boolean(prof.preferCutout);
-
-  // Autonomous drift leaves a Displaced piece waiting for human Synthesis -> Creation!
-  stage.pieces.push(
-    new CarvedPiece({
-      vx: voidPt.x,
-      vy: voidPt.y,
-      px: voidPt.x,
-      py: voidPt.y,
-      tx: satPt.x,
-      ty: satPt.y,
-      radiusRatio: satRad,
-      satRadiusRatio: satRad,
-      voidRadiusRatio: voidRad,
-      scaleTier: prof.tier,
-      isSynthesized: false,
-      createdAtMs: activeMs,
-      satOrbSpec,
-      coreOrbSpec,
-      useRealCutout,
-    })
-  );
-  enforceMaxPieces(activeMs);
+  let outDist = stage.monolithRadiusRatio + prof.satRadius * (prof.tier === "LARGE" ? randRange(0.56, 0.82) : randRange(0.90, 1.38));
+  let satPt = clampToSafeNorm(Math.cos(outAngle) * outDist, Math.sin(outAngle) * outDist, prof.satRadius);
+  spawnDisplacedPiece(voidPt, satPt, prof.satRadius, prof.voidRadius, prof.tier, activeMs, pickOrbSpecForProfile(prof), Boolean(prof.preferCutout));
 }
 
 function drawDragPreview(fgOffset, breathScale) {
   if (!isDraggingPiece || !dragStartPt || !dragCurrentPt) return;
   let ox = dragStartPt.x * rScale;
   let oy = dragStartPt.y * rScale;
-  let sx = ox;
-  let sy = oy;
   let cx = dragCurrentPt.x * rScale;
   let cy = dragCurrentPt.y * rScale;
-  let vr = dragPreviewVoidRadius * rScale;
-  let sr = dragPreviewRadius * rScale;
   let monoR = stage.monolithRadiusRatio * rScale;
-
-  // Pure circular void strictly clipped INSIDE the monolith + translucent EXCLUSION 1:1 cutout/orb!
-  drawVoidDisc(sx, sy, vr, 0.84, ox, oy, monoR);
+  drawVoidDisc(ox, oy, dragPreviewVoidRadius * rScale, 0.84, ox, oy, monoR);
   if (liveUseRealCutout && stage && stage.monolithLayers) {
-    drawRealCutoutComposite(stage.monolithLayers, ox, oy, monoR, cx, cy, sr, 0, 0.78, "EXCLUSION");
+    drawRealCutoutComposite(stage.monolithLayers, ox, oy, monoR, cx, cy, dragPreviewRadius * rScale, 0, 0.78, "EXCLUSION");
   } else if (liveSatOrbSpec) {
-    drawAnalyticOrb(liveSatOrbSpec, cx, cy, sr, 0, 0.78, cx, cy, sr, "EXCLUSION");
+    drawAnalyticOrb(liveSatOrbSpec, cx, cy, dragPreviewRadius * rScale, 0, 0.78, cx, cy, dragPreviewRadius * rScale, "EXCLUSION");
   }
 }
 
@@ -1600,10 +1318,7 @@ document.addEventListener("visibilitychange", () => {
 
 function computeTargetDpr() {
   let rawDpr = window.devicePixelRatio || 1;
-  let maxDim = Math.max(windowWidth, windowHeight, 1);
-  // Allow full 1:1 physical pixel density even at 400%-600% Chrome zoom (cap backing store <= 4096px)
-  let safeCap = clampRange(4096 / maxDim, 1, 8);
-  return clampRange(rawDpr, 1, safeCap);
+  return clampRange(rawDpr, 1, 2);
 }
 
 function syncPixelDensity() {
@@ -1635,7 +1350,7 @@ function setup() {
 
   voidShader = createShader(VOID_VERT, VOID_FRAG);
   orbShader = createShader(VOID_VERT, ORB_FRAG);
-  cutoutFbo = createFramebuffer({ width: CUTOUT_FBO_SIZE, height: CUTOUT_FBO_SIZE, density: 1, antialias: true });
+  cutoutFbo = createFramebuffer({ width: CUTOUT_FBO_SIZE, height: CUTOUT_FBO_SIZE, density: 1, antialias: false });
   inputCtrl = new FrameworkInputController();
   inputCtrl.refreshBounds(containerEl);
 
@@ -1652,6 +1367,8 @@ function setup() {
   resetButton.hidden = false;
 
   if (window.dualityEmbed) {
+    // Pre-warm shaders and bake cached FBOs once while hidden so scrolling into Act I is instant.
+    redraw();
     const syncActive = () => {
       if (!window.dualityEmbed.active) {
         noLoop();
@@ -1809,7 +1526,7 @@ function draw() {
   // 2. Central Monolith LOCKED dead-center at (0, 0) with FIXED size (never moves, tilts, or resizes!)
   push();
   let R = rScale * stage.monolithRadiusRatio;
-  drawMonolithVectorLayers(stage.monolithLayers, 0, 0, R, 0, 0, R, 0.99 * entryAlpha);
+  renderCachedMonolith(stage.monolithLayers, R, 0.99 * entryAlpha);
 
   // 3. Carved Dark Voids (DISPLACEMENT) + 100% Full-Fill Reborn Cores (CREATION), locked cleanly to monolith
   displacedPieces.forEach((pc) => pc.drawVoidAndRebirth(activeElapsedMs, activeSec, 1.0, { x: 0, y: 0 }, entryAlpha));

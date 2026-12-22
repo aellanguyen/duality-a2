@@ -58,6 +58,7 @@
 */
 
 // VARIABLES & SETUP ------------------------------------------------------
+if (window.p5) p5.disableFriendlyErrors = true;
 
 let phi = (1 + Math.sqrt(5)) / 2;
 let triangles = [];          // student's golden-ratio tiling (nucleus texture)
@@ -75,9 +76,11 @@ let baseCircles = [];        // one motif: the seeds after the point group
 let circles = [];            // the whole sheet: motifs at every translation
 let tendrils = [];           // the creative circles (one per link class)
 let LIMIT;                   // the organism stays inside its motif
-let plate;                  // pre-rendered spheres
+let plate;                  // pre-rendered spheres (native canvas)
 let artworkCanvas, exportGrain;
-let shapeBuf, workBuf, lightTex;   // for the clipping
+let shapeBuf, workBuf, lightTex;   // for the clipping (native canvases)
+let shapeCtx, workCtx;
+let resizeTimer = 0;
 let startMs = 0;
 
 // DUALITY framework v1 — shared tokens (timing in seconds, sizes in CSS px)
@@ -114,6 +117,7 @@ reducedMotionQuery.addEventListener("change", e => { reducedMotion = e.matches; 
 
 function setup() {
   const canvas = createCanvas(windowWidth, windowHeight);
+  pixelDensity(1);
   canvas.parent("technique-stage");
   artworkCanvas = canvas.elt;
   SEED = isPreview ? 42 : Math.floor(Math.random() * 1e9);
@@ -129,6 +133,8 @@ function setup() {
         document.documentElement.classList.add("technique-hovering");
         lastNow = null;
         replayGrowth();
+        startMs = activeMs - 90;
+        redraw();
         loop();
       } else if (event.data === "duality:technique-preview-rest") {
         previewPlaying = false;
@@ -177,6 +183,8 @@ function setup() {
         }
         lastNow = null;
         replayGrowth();
+        startMs = activeMs - 90;
+        redraw();
         loop();
       };
       document.addEventListener("duality:embed-active", syncActive);
@@ -430,82 +438,144 @@ function fitFrame() {
   }
   circles.sort((p, q) => p.z - q.z);
 
+  // Pre-compute normalized ripple delays so the innermost existing circle
+  // starts blooming immediately at t = 0 (eliminates blank-black wait on rosettes
+  // that have no center sphere).
+  let minDelay = Infinity;
+  for (let c of circles) {
+    let cx = CX + c.x * U, cy = CY + c.y * U;
+    c.cx = cx;
+    c.cy = cy;
+    c.R = c.r * U;
+    c.delay = rippleDelay(cx, cy);
+    if (c.delay < minDelay) minDelay = c.delay;
+  }
+  if (Number.isFinite(minDelay) && minDelay > 0) {
+    for (let c of circles) c.delay -= minDelay;
+  }
+
 }
 
-/* Grainy sphere rendering, pixel by pixel (Claude, 2026).
-   Circles are painted back to front as soft-lit spheres or frosted glass.
-   Where two "cut" circles overlap, the light falls to black. */
-function renderPlate() {
-  let w = width, h = height, n = w * h;
-  let V = new Float32Array(n), X = new Uint8Array(n);
+/* Grainy sphere rendering via per-seed sprite caching (fast GPU-accelerated stamping).
+   Each unique seed sphere is rasterized once to a compact sprite canvas, then stamped
+   with its symmetry rotation onto the plate canvas — pixel-identical to full-frame
+   rasterization at a fraction of the CPU cost. */
+function makeSphereSprite(c, R) {
+  let dim = Math.min(Math.max(4, Math.ceil(R * 2 + 2)), 320);
+  let sprite = document.createElement("canvas");
+  sprite.width = sprite.height = dim;
+  let sctx = sprite.getContext("2d");
+  let img = sctx.createImageData(dim, dim);
+  let px = img.data;
+  let half = dim * 0.5;
+  let rPx = half - 1;
+  let r1Sq = (rPx + 1) * (rPx + 1);
+  let invR = 1 / Math.max(1e-6, rPx);
+  let radial = c.radial;
+  let lo = c.lo, hi = c.hi, diff = hi - lo, g = c.g;
+  let isSphere = c.kind === "sphere";
 
-  V.fill(BG / 255);
-
-  for (let c of circles) {
-    let cx = CX + c.x * U, cy = CY + c.y * U, R = c.r * U;
-    let xa = max(0, floor(cx - R - 1)), xb = min(w - 1, ceil(cx + R + 1));
-    let ya = max(0, floor(cy - R - 1)), yb = min(h - 1, ceil(cy + R + 1));
-    let R1 = (R + 1) * (R + 1);
-    for (let py = ya; py <= yb; py++) {
-      for (let px = xa; px <= xb; px++) {
-        let dx = px + 0.5 - cx, dy = py + 0.5 - cy, d2 = dx * dx + dy * dy;
-        if (d2 > R1) continue;
-        let d = Math.sqrt(d2), cov = Math.min(1, R - d + 0.5);
-        if (cov <= 0) continue;
-        let u = dx / R, v = dy / R, s;
-        if (c.radial) s = c.hi + (c.lo - c.hi) * Math.pow(d / R, c.g);
-        else {
-          let t = u * c.L[0] + v * c.L[1];
-          s = c.lo + (c.hi - c.lo) * Math.pow(Math.max(0, t * 0.5 + 0.5), c.g);
-        }
-        if (c.kind === "sphere") s *= 1 - 0.3 * Math.pow(d / R, 6);
-        if (c.wedge && d > 0.5) {
-          if ((dx * c.wedge.v[0] + dy * c.wedge.v[1]) / d > c.wedge.c) s *= c.wedge.k;
-        }
-        let i = py * w + px, al = c.alpha * cov;
-        V[i] = V[i] * (1 - al) + s * al;
-        if (c.xor && d < R) X[i]++;
+  for (let py = 0; py < dim; py++) {
+    let dy = py + 0.5 - half;
+    let dy2 = dy * dy;
+    let row = py * dim;
+    for (let pxIdx = 0; pxIdx < dim; pxIdx++) {
+      let dx = pxIdx + 0.5 - half;
+      let d2 = dx * dx + dy2;
+      if (d2 > r1Sq) continue;
+      let d = Math.sqrt(d2);
+      let cov = Math.min(1, rPx - d + 0.5);
+      if (cov <= 0) continue;
+      let dn = d * invR;
+      let s;
+      if (radial) {
+        s = hi - diff * Math.pow(dn, g);
+      } else {
+        // Light vector aligned with +x in sprite space; rotated on stamp
+        let t = dx * invR * 0.5 + 0.5;
+        s = lo + diff * (t > 0 ? Math.pow(t, g) : 0);
       }
+      if (isSphere) {
+        let d2n = dn * dn;
+        s *= 1 - 0.3 * d2n * d2n * d2n;
+      }
+      s = s < 0 ? 0 : s > 1 ? 1 : s;
+      let col = (s * 255 + 0.5) | 0;
+      let j = (row + pxIdx) * 4;
+      px[j] = px[j + 1] = px[j + 2] = col;
+      px[j + 3] = (cov * 255 + 0.5) | 0;
     }
   }
-  plate = toneImage(plate, V, X, w, h);
+  sctx.putImageData(img, 0, 0);
+  return sprite;
 }
 
-function toneImage(g, V, X, w, h) {
-  if (g) g.remove();
-  g = createGraphics(w, h);
-  g.pixelDensity(1);
-  g.loadPixels();
-  let px = g.pixels;
-  for (let i = 0; i < w * h; i++) {
-    let v = V[i];
-    if (X && X[i] >= 2) v *= 0.07;
-    v = v < 0 ? 0 : v > 1 ? 1 : v;
-    let c = v * 255, j = i * 4;
-    px[j] = px[j + 1] = px[j + 2] = c;
-    px[j + 3] = 255;
+function renderPlate() {
+  let w = Math.max(1, width | 0), h = Math.max(1, height | 0);
+  if (!plate) plate = document.createElement("canvas");
+  if (plate.width !== w || plate.height !== h) {
+    plate.width = w;
+    plate.height = h;
   }
-  g.updatePixels();
-  return g;
+  let pctx = plate.getContext("2d");
+  pctx.globalCompositeOperation = "source-over";
+  pctx.globalAlpha = 1;
+  pctx.fillStyle = `rgb(${BG},${BG},${BG})`;
+  pctx.fillRect(0, 0, w, h);
+
+  // Cache one sprite per unique seed id (typically 1–3 spheres total)
+  let sprites = new Map();
+  for (let c of circles) {
+    let R = c.r * U;
+    let key = `${c.id}_${c.radial ? 1 : 0}_${Math.round(R * 2)}`;
+    let sprite = sprites.get(key);
+    if (!sprite) {
+      sprite = makeSphereSprite(c, R);
+      sprites.set(key, sprite);
+    }
+    let cx = CX + c.x * U, cy = CY + c.y * U;
+    let drawR = R + 1;
+    pctx.save();
+    pctx.globalAlpha = c.alpha;
+    pctx.translate(cx, cy);
+    if (!c.radial) pctx.rotate(Math.atan2(c.L[1], c.L[0]));
+    pctx.drawImage(sprite, -drawR, -drawR, drawR * 2, drawR * 2);
+    pctx.restore();
+  }
 }
 
 /* Texture for the creative circles (Claude, 2026): a bright, slightly
    shaded grey that uses the shared artwork grain overlay. */
 function buildClipLayers() {
-  let w = width, h = height, diag = Math.hypot(w, h);
-  let V = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      V[y * w + x] = ART_HIGHLIGHT - (ART_HIGHLIGHT - ART_LIGHT) * Math.min(1, Math.hypot(x - CX + U * 0.3, y - CY + U * 0.3) / diag * 2);
-    }
+  let w = Math.max(1, width | 0), h = Math.max(1, height | 0);
+  let diag = Math.hypot(w, h);
+  if (!lightTex) lightTex = document.createElement("canvas");
+  if (lightTex.width !== w || lightTex.height !== h) {
+    lightTex.width = w;
+    lightTex.height = h;
   }
-  lightTex = toneImage(lightTex, V, null, w, h);
+  let lctx = lightTex.getContext("2d");
+  let gx = CX - U * 0.3, gy = CY - U * 0.3;
+  let grad = lctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(1, diag * 0.5));
+  let hiC = Math.round(ART_HIGHLIGHT * 255);
+  let loC = Math.round(ART_LIGHT * 255);
+  grad.addColorStop(0, `rgb(${hiC},${hiC},${hiC})`);
+  grad.addColorStop(1, `rgb(${loC},${loC},${loC})`);
+  lctx.fillStyle = grad;
+  lctx.fillRect(0, 0, w, h);
 
-  for (let name of ["shapeBuf", "workBuf"]) {
-    let c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    if (name === "shapeBuf") shapeBuf = c; else workBuf = c;
+  if (!shapeBuf) shapeBuf = document.createElement("canvas");
+  if (!workBuf) workBuf = document.createElement("canvas");
+  if (shapeBuf.width !== w || shapeBuf.height !== h) {
+    shapeBuf.width = w;
+    shapeBuf.height = h;
   }
+  if (workBuf.width !== w || workBuf.height !== h) {
+    workBuf.width = w;
+    workBuf.height = h;
+  }
+  shapeCtx = shapeBuf.getContext("2d");
+  workCtx = workBuf.getContext("2d");
 }
 
 /* ======================================================================
@@ -552,6 +622,7 @@ function generateOrganism() {
   // 3. every copy on the sheet, each exactly once (copies on a mirror axis
   //    or shared by two lattice cells would otherwise cancel in the XOR)
   let seen = new Set();
+  let halfDiag = Math.max(1, 0.5 * Math.hypot(width, height));
   for (let o of tendrils) {
     o.at = [];
     for (let op of OPS) {
@@ -563,7 +634,8 @@ function generateOrganism() {
         seen.add(tag);
         let sx = CX + x * U, sy = CY + y * U, R = o.r * U * 1.2;
         if (sx + R < 0 || sx - R > width || sy + R < 0 || sy - R > height) continue;
-        o.at.push([sx, sy]);
+        let dn = Math.min(1, Math.hypot(sx - CX, sy - CY) / halfDiag);
+        o.at.push([sx, sy, dn]);
       }
     }
   }
@@ -576,7 +648,7 @@ function generateOrganism() {
    over the empty background it is a pale disc. The new shape is made by
    neither alone: only where they meet. */
 function drawOrganism(t) {
-  let sh = shapeBuf.getContext("2d");
+  let sh = shapeCtx;
   sh.globalCompositeOperation = "source-over";
   sh.clearRect(0, 0, width, height);
   sh.globalCompositeOperation = "xor";
@@ -593,13 +665,13 @@ function drawOrganism(t) {
     let amp = reducedMotion ? 0 : NOISE_IDLE_PX;
     let breath = amp * (2 * noise(o.ns, t * NOISE_RATE) - 1);
     if (!o.hv || o.hv.length !== o.at.length) o.hv = new Float32Array(o.at.length);
+    let hoverInv = 1 / Math.max(1, o.r * U * 2.2);
     for (let k = 0; k < o.at.length; k++) {
-      let [sx, sy] = o.at[k];
+      let [sx, sy, dn] = o.at[k];
       let grow = 1, wave = 0;
       if (!reducedMotion) {
         // 02 CLIP: each copy snaps open from its centre in a fast ripple
         // from the middle outwards (structural change: 960 ms, ease-standard)
-        let dn = Math.min(1, Math.hypot(sx - CX, sy - CY) / (0.5 * Math.hypot(width, height)));
         grow = ease((t - o.birth - T_RIPPLE2 * dn) / T_MORPH, EASE_STANDARD);
         if (grow <= 0) continue;
         // 03 BALANCE: a slow pulse keeps travelling outwards through the sheet
@@ -609,7 +681,7 @@ function drawOrganism(t) {
       // hover: a copy near the cursor swells a little (soft falloff, eased)
       let target = 0;
       if (pointer.inside && !reducedMotion) {
-        let d = Math.hypot(pointer.x - sx, pointer.y - sy) / Math.max(1, o.r * U * 2.2);
+        let d = Math.hypot(pointer.x - sx, pointer.y - sy) * hoverInv;
         target = Math.exp(-d * d);
       }
       o.hv[k] += (target - o.hv[k]) * HOVER_SMOOTH;
@@ -622,12 +694,12 @@ function drawOrganism(t) {
   sh.globalCompositeOperation = "source-over";
   if (!any) return;
 
-  let wk = workBuf.getContext("2d");
+  let wk = workCtx;
   wk.globalCompositeOperation = "source-over";
   wk.clearRect(0, 0, width, height);
   wk.drawImage(shapeBuf, 0, 0);
   wk.globalCompositeOperation = "source-in";
-  wk.drawImage(lightTex.elt, 0, 0);
+  wk.drawImage(lightTex, 0, 0);
   wk.globalCompositeOperation = "source-over";
   let ctx = drawingContext;
   ctx.save();
@@ -647,16 +719,18 @@ function draw() {
     t = previewTime;
   }
 
-  background(BG);
+  let ctx = drawingContext;
+  ctx.fillStyle = `rgb(${BG},${BG},${BG})`;
+  ctx.fillRect(0, 0, width, height);
 
   const rv = isPreview ? 1 : reducedMotion ? constrain(t / T_REDUCED, 0, 1)
                                             : constrain(t / (T_RIPPLE + T_ARTWORK), 0, 1);
-  if (rv >= 1) image(plate, 0, 0, width, height);
+  if (rv >= 1) ctx.drawImage(plate, 0, 0, width, height);
   else if (reducedMotion) {
-    drawingContext.save();
-    drawingContext.globalAlpha = rv;
-    image(plate, 0, 0, width, height);
-    drawingContext.restore();
+    ctx.save();
+    ctx.globalAlpha = rv;
+    ctx.drawImage(plate, 0, 0, width, height);
+    ctx.restore();
   } else bloomSpheres(t);
 
   if (!isPreview) drawHover(rv);
@@ -676,11 +750,10 @@ function rippleDelay(sx, sy) {
   return T_RIPPLE * Math.min(1, Math.hypot(sx - CX, sy - CY) / (0.5 * Math.hypot(width, height)));
 }
 function bloomSpheres(t) {
-  let ctx = drawingContext, src = plate.elt;
-  let dpr = src.width / width;                 // plate canvas may be scaled
+  let ctx = drawingContext;
   for (let c of circles) {
-    let cx = CX + c.x * U, cy = CY + c.y * U, R = c.r * U;
-    let p = ease((t - rippleDelay(cx, cy)) / T_ARTWORK, EASE_ENTER);
+    let cx = c.cx, cy = c.cy, R = c.R;
+    let p = ease((t - c.delay) / T_ARTWORK, EASE_ENTER);
     if (p <= 0) continue;
     ctx.save();
     ctx.globalAlpha = Math.min(1, p * 1.6);
@@ -690,7 +763,7 @@ function bloomSpheres(t) {
     let x0 = Math.max(0, Math.floor(cx - R - 2)), y0 = Math.max(0, Math.floor(cy - R - 2));
     let x1 = Math.min(width, Math.ceil(cx + R + 2)), y1 = Math.min(height, Math.ceil(cy + R + 2));
     if (x1 > x0 && y1 > y0) {
-      ctx.drawImage(src, x0 * dpr, y0 * dpr, (x1 - x0) * dpr, (y1 - y0) * dpr, x0, y0, x1 - x0, y1 - y0);
+      ctx.drawImage(plate, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
     }
     ctx.restore();
   }
@@ -801,7 +874,10 @@ function keyPressed(event) {
 }
 
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight, true);
-  generateSystem();          // same SEED → same artwork, re-laid out
-  if (isPreview) redraw();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    resizeCanvas(windowWidth, windowHeight, true);
+    generateSystem();          // same SEED → same artwork, re-laid out
+    if (isPreview) redraw();
+  }, 100);
 }

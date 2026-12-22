@@ -64,7 +64,7 @@
         <div class="work-stage">
           <div class="work-art">
             <iframe class="work-frame" src="work-c.html?embed" title="Echo of Erasure, interactive artwork"
-              loading="lazy" allow="autoplay; fullscreen"></iframe>
+              allow="autoplay; fullscreen"></iframe>
           </div>
           <div class="work-info">
             <p class="work-act">Act I</p>
@@ -81,7 +81,7 @@
       <article class="work work-flip" data-work="media-b" aria-labelledby="theme-b">
         <div class="work-stage">
           <div class="work-art">
-            <iframe class="work-frame" src="work-b.html?embed" title="Inertia, interactive artwork" loading="lazy"
+            <iframe class="work-frame" src="work-b.html?embed" title="Inertia, interactive artwork"
               allow="autoplay; fullscreen"></iframe>
           </div>
           <div class="work-info">
@@ -98,7 +98,7 @@
       <article class="work" data-work="media-a" aria-labelledby="theme-a">
         <div class="work-stage">
           <div class="work-art">
-            <iframe class="work-frame" src="work-a.html?embed" title="Kunstformen, interactive artwork" loading="lazy"
+            <iframe class="work-frame" src="work-a.html?embed" title="Kunstformen, interactive artwork"
               allow="autoplay; fullscreen"></iframe>
           </div>
           <div class="work-info">
@@ -853,14 +853,23 @@
       expand.addEventListener('click', () => work.querySelector('.work-frame').requestFullscreen().catch(() => { }));
     }
 
+    let layoutRaf = 0;
+    function scheduleLayout() {
+      if (layoutRaf) return;
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0;
+        updateLayout();
+      });
+    }
+
     function updateLayout() {
       updateIntro();
       updateScene();
       updateNavigation();
     }
 
-    window.addEventListener('scroll', updateLayout, { passive: true });
-    window.addEventListener('resize', updateLayout);
+    window.addEventListener('scroll', scheduleLayout, { passive: true });
+    window.addEventListener('resize', scheduleLayout);
     reducedMotion.addEventListener('change', updateLayout);
     updateLayout();
     function alignWorkAnchor() {
