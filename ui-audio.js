@@ -54,7 +54,7 @@
 
   async function fetchCueBuffer(ac, name) {
     try {
-      const resp = await fetch(`assets/audio/ui/${name}.wav?v=navA2`);
+      const resp = await fetch(`assets/audio/ui/${name}.wav?v=navA3`);
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const buf = await ac.decodeAudioData(await resp.arrayBuffer());
       buffers.set(name, buf);
@@ -80,7 +80,7 @@
   }
 
   function createAudioVoice(name) {
-    const a = new Audio(`assets/audio/ui/${name}.wav?v=navA2`);
+    const a = new Audio(`assets/audio/ui/${name}.wav?v=navA3`);
     a.preload = "auto";
     a.preservesPitch = false;
     return a;
@@ -139,10 +139,10 @@
   function playWebAudioCue(name, gainVal, rate) {
     const ac = ensureContext();
     if (!ac) return false;
-    if (ac.state === "suspended") ac.resume().catch(() => {});
+    const ready = ac.state === "suspended" ? ac.resume().catch(() => {}) : Promise.resolve();
     const cached = buffers.get(name);
-    if (cached) fireCueBuffer(ac, name, cached, gainVal, rate);
-    else loadCue(name).then((buf) => fireCueBuffer(ac, name, buf, gainVal, rate));
+    if (cached && ac.state === "running") fireCueBuffer(ac, name, cached, gainVal, rate);
+    else Promise.all([ready, cached ? Promise.resolve(cached) : loadCue(name)]).then(([, buf]) => fireCueBuffer(ac, name, buf, gainVal, rate));
     return true;
   }
 
